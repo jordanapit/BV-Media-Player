@@ -292,12 +292,13 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 
 /* Area video (kiri) */
 #panelVideo {
-  flex: 0 0 0px; min-width: 0; margin: 10px 0 0 0; overflow: hidden;
+  position: relative; flex: 0 0 0px; min-width: 0; margin: 10px 0 0 0; overflow: hidden;
   background: #000; border-radius: 8px; opacity: 0;
   transition: flex .4s cubic-bezier(.1, .9, .2, 1), margin .4s cubic-bezier(.1, .9, .2, 1), opacity .3s;
 }
 #tengah.video #panelVideo { flex: 1 1 0px; margin-left: 12px; margin-right: 12px; opacity: 1; }
-#audio { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+#audio, #audio2 { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+#audio.pasif, #audio2.pasif { visibility: hidden; }
 
 /* Pane playlist (kanan): Open, Add, dan daftar lagu */
 #panelKanan {
@@ -435,7 +436,7 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
 
 <div id="halamanUtama" class="masuk">
 <div id="tengah">
-<div id="panelVideo"><video id="audio" playsinline></video></div>
+<div id="panelVideo"><video id="audio" playsinline></video><video id="audio2" class="pasif" playsinline></video></div>
 <div id="panelKanan">
 <div id="bar">
   <button id="btnBuka" title="Ctrl+O"><span class="ik">&#xE838;</span>Open</button>
@@ -569,7 +570,12 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
 <input type="file" id="pilihFile" accept="audio/*,video/*,.mkv,.avi,.wmv,.wma,.mka,.flac,.opus" multiple hidden>
 <script>
 const $ = (id) => document.getElementById(id);
-const audio = $('audio');   // elemen <video>: bisa memutar audio maupun video
+const pemutar = [$('audio'), $('audio2')];   // dua elemen <video> bergantian, supaya dissolve tidak memutus lagu lama
+let audio = pemutar[0];                        // elemen yang sedang aktif (bisa memutar audio maupun video)
+// Pasang listener di kedua elemen; hanya elemen aktif yang boleh memicu reaksi
+function dengar(nama, fn) {
+  pemutar.forEach((el) => el.addEventListener(nama, (e) => { if (el === audio) fn(e); }));
+}
 const tengah = $('tengah');
 const judul = $('judul');
 const seekbar = $('seekbar');
@@ -598,6 +604,7 @@ let sedangVideo = false;  // lagu yang dimuat adalah video
 let kompakSekarang = false;  // jendela sedang dikecilkan (tanpa playlist)
 let akanBerhenti = false;    // sedang fade out cepat untuk pause / stop
 let disolveOtomatis = false; // dissolve ke lagu berikut sudah dipicu menjelang akhir lagu
+let laguLepasNanti = null;   // lagu yang dibuang dari daftar tapi masih memudar keluar
 
 // Splash selesai: lagu dari Windows (Open with / klik dua kali) baru diputar setelah ini
 let selesaikanSplash;
@@ -695,20 +702,29 @@ function batalkanFade() {
 }
 
 // ===== Dissolve saat ganti lagu =====
-// Lagu yang sedang berjalan dipindahkan ke elemen audio sementara yang memudar keluar,
-// sementara lagu baru di elemen utama memudar masuk.
+// Ada dua elemen pemutar. Lagu lama tetap berjalan di elemennya tanpa disentuh (jadi tidak terputus),
+// sementara lagu baru dimuat di elemen satunya dan memudar masuk.
 const DURASI_DISOLVE = 2; // detik
 const lamaDisolve = new Set();
 
+// Dissolve hanya bila ada lagu yang sedang benar-benar berbunyi
+function bisaDisolve() {
+  return pengaturan.disolve && !audio.paused && !akanBerhenti &&
+    !!audio.getAttribute('src') && isFinite(audio.duration);
+}
+
 function mulaiDisolveKeluar() {
-  const lama = new Audio();
-  const awal = Math.min(1, audio.volume);
-  lama.src = audio.currentSrc || audio.src;
-  lama.currentTime = audio.currentTime;
-  lama.muted = audio.muted;
-  lama.volume = awal;
-  lama.play().catch(() => {});
-  const rec = { el: lama, id: null };
+  const lama = audio;
+  const baru = pemutar[0] === lama ? pemutar[1] : pemutar[0];
+  // elemen cadangan masih memudar dari dissolve sebelumnya (ganti lagu sangat cepat): potong saja
+  Array.from(lamaDisolve).filter((r) => r.el === baru).forEach(akhiriDisolve);
+  const awal = Math.min(1, lama.volume);
+  const rec = { el: lama, id: null, lepas: laguLepasNanti };
+  laguLepasNanti = null;
+  baru.muted = lama.muted;
+  baru.classList.remove('pasif');
+  lama.classList.add('pasif');
+  audio = baru;                       // mulai sekarang elemen aktif adalah yang baru
   const mulai = performance.now();
   rec.id = setInterval(() => {
     const t = Math.min(1, (performance.now() - mulai) / (DURASI_DISOLVE * 1000));
@@ -724,6 +740,7 @@ function akhiriDisolve(rec) {
   rec.el.removeAttribute('src');
   rec.el.load();
   lamaDisolve.delete(rec);
+  if (rec.lepas) lepasUrl(rec.lepas);
 }
 
 function hentikanDisolve() {
@@ -840,8 +857,7 @@ function putarIndeks(i, catatRiwayat = true) {
   if (i < 0 || i >= daftarLagu.length) return;
   if (catatRiwayat && indeksMain >= 0 && indeksMain !== i) riwayat.push(indeksMain);
   // dissolve hanya bila ada lagu yang sedang benar-benar berbunyi
-  const disolve = pengaturan.disolve && !audio.paused && !akanBerhenti &&
-    !!audio.getAttribute('src') && isFinite(audio.duration);
+  const disolve = bisaDisolve();
   if (disolve) {
     mulaiDisolveKeluar();
     faktorFade = 0;           // lagu baru mulai dari senyap
@@ -889,10 +905,12 @@ function kosongkanPemutar() {
   navigator.mediaSession.metadata = null;
 }
 
-function kosongkanDaftar() {
+function kosongkanDaftar(pertahankanPemutar) {
+  const sedangMain = daftarLagu[indeksMain];
   batalkanFade();
-  kosongkanPemutar();
-  daftarLagu.forEach(lepasUrl);
+  if (!pertahankanPemutar) kosongkanPemutar();   // true: lagu lama dibiarkan berbunyi untuk dissolve
+  daftarLagu.forEach((l) => { if (!(pertahankanPemutar && l === sedangMain)) lepasUrl(l); });
+  if (pertahankanPemutar && sedangMain) laguLepasNanti = sedangMain;
   daftarLagu = [];
   indeksMain = -1;
   terpilih = -1;
@@ -921,7 +939,7 @@ function bukaFile(daftarFile) {
     if (daftarFile.length > 0) tampilPesan();
     return;
   }
-  kosongkanDaftar();
+  kosongkanDaftar(bisaDisolve());
   tambahFile(daftarFile);
   putarIndeks(0);
 }
@@ -1169,6 +1187,11 @@ audio.onended = () => {
   const i = cariBerikut(true);
   if (i >= 0) putarIndeks(i);
 };
+// Handler di atas dipasang di kedua elemen pemutar; hanya elemen aktif yang boleh bereaksi
+['ontimeupdate', 'onloadedmetadata', 'onerror', 'onplay', 'onpause', 'onended'].forEach((k) => {
+  const fn = pemutar[0][k];
+  pemutar.forEach((el) => { el[k] = (e) => { if (el === audio) fn(e); }; });
+});
 
 // ===== Drag and drop =====
 document.addEventListener('dragover', (e) => e.preventDefault());
@@ -1338,10 +1361,10 @@ function perbaruiPosisiWindows() {
   } catch (e) {}
 }
 ['loadedmetadata', 'durationchange', 'seeked', 'ratechange', 'play', 'pause'].forEach((n) =>
-  audio.addEventListener(n, perbaruiPosisiWindows));
-audio.addEventListener('play', () => { sesiMedia.playbackState = 'playing'; });
-audio.addEventListener('pause', () => { sesiMedia.playbackState = 'paused'; });
-audio.addEventListener('emptied', () => {
+  dengar(n, perbaruiPosisiWindows));
+dengar('play', () => { sesiMedia.playbackState = 'playing'; });
+dengar('pause', () => { sesiMedia.playbackState = 'paused'; });
+dengar('emptied', () => {
   sesiMedia.playbackState = 'none';
   try { sesiMedia.setPositionState(); } catch (e) {}
 });
@@ -1374,7 +1397,7 @@ function dariOS(daftar) {
     baru.forEach((l) => daftarLagu.push(l));
     gambarDaftar();
   } else {
-    kosongkanDaftar();
+    kosongkanDaftar(bisaDisolve());
     baru.forEach((l) => daftarLagu.push(l));
     terpilih = 0;
     gambarDaftar();
