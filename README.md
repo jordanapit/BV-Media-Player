@@ -48,17 +48,17 @@ Go to the [**Releases**](../../releases/latest) page and download the installer:
 
 | File | Description |
 |---|---|
-| `BV Media Player Setup x.x.x.exe` | **Installer.** Installs for the current user, with optional file association, and creates Desktop and Start Menu shortcuts. |
+| `BV Media Player Setup x.x.x.exe` | **Installer.** Installs for all users into Program Files, with optional file association, and creates Desktop and Start Menu shortcuts. |
 
 The installer walks you through these steps:
 
 1. **License agreement**
-2. **Installation folder** (you can change it)
+2. **Installation folder** (default: C:\Program Files\BV Media Player)
 3. **File associations**: choose whether audio and video files should open with BV Media Player
 4. **Install**
 5. **Finish**: tick **Open BV Media Player** to start the app right away
 
-The app is installed for your own Windows account, so it does not need administrator rights.
+Windows will ask for administrator permission at the start, because the app is installed for all users.
 
 > **Windows SmartScreen warning?** This app is not code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. The full source code is in this repository for you to inspect or build yourself.
 
@@ -130,7 +130,7 @@ Your settings and volume are saved automatically in your user profile.
 | | Minimum | Recommended |
 |---|---|---|
 | **Operating system** | Windows 10, 64-bit | Windows 11 |
-| **Permissions** | Standard user account | |
+| **Permissions** | Administrator rights to install into Program Files | |
 
 > The Mica backdrop looks best on Windows 11. On Windows 10 the app works, but some visual effects are not available.
 
@@ -161,7 +161,7 @@ You need **Windows 10/11**, [Node.js](https://nodejs.org) (latest LTS), and [Git
 1. Clone this repository and open a terminal in its folder:
 
    ```
-   git clone https://github.com/YOUR-USERNAME/BV-Media-Player.git
+   git clone https://github.com/jordanapit/BV-Media-Player.git
    cd BV-Media-Player
    ```
 
