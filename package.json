@@ -1,0 +1,50 @@
+{
+  "name": "bv-media-player",
+  "productName": "BV Media Player",
+  "version": "1.0.0",
+  "description": "",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.bv.mediaplayer",
+    "productName": "BV Media Player",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "metadata.js",
+      "app-icon.png"
+    ],
+    "extraResources": [
+      {
+        "from": "build/file.ico",
+        "to": "file.ico"
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "commonjs",
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

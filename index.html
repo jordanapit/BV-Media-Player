@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>BV Media Player</title>
+<style>
+  :root {
+    --latar: #f3f3f3;
+    --kartu: #fbfbfb;
+    --teks: #1b1b1b;
+    --teks2: #5d5d5d;
+    --garis: rgba(0,0,0,.08);
+    --tombol: rgba(255,255,255,.7);
+    --tombol-hover: rgba(249,249,249,.5);
+    --tombol-tekan: rgba(249,249,249,.3);
+    --tepi-tombol: rgba(0,0,0,.06);
+    --tepi-bawah: rgba(0,0,0,.16);
+    --jalur: rgba(0,0,0,.45);
+    --thumb: #ffffff;
+    --pilih: rgba(0,0,0,.07);
+    --hover: rgba(0,0,0,.04);
+    --aksen: #0067c0;
+    --teks-aksen: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --latar: #202020;
+      --kartu: #2b2b2b;
+      --teks: #ffffff;
+      --teks2: #c5c5c5;
+      --garis: rgba(255,255,255,.08);
+      --tombol: rgba(255,255,255,.06);
+      --tombol-hover: rgba(255,255,255,.084);
+      --tombol-tekan: rgba(255,255,255,.033);
+      --tepi-tombol: rgba(255,255,255,.07);
+      --tepi-bawah: rgba(255,255,255,.07);
+      --jalur: rgba(255,255,255,.54);
+      --thumb: #454545;
+      --pilih: rgba(255,255,255,.09);
+      --hover: rgba(255,255,255,.05);
+      --aksen: #4cc2ff;
+      --teks-aksen: #000000;
+    }
+  }
+  @supports (color: AccentColor) {
+    :root { --aksen: AccentColor; --teks-aksen: AccentColorText; }
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    background: var(--latar); color: var(--teks);
+    font-family: 'Segoe UI Variable', 'Segoe UI', sans-serif;
+    font-size: 14px; user-select: none; overflow: hidden;
+  }
+  ::-webkit-scrollbar { width: 14px; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--jalur); border-radius: 7px;
+    border: 5px solid transparent; background-clip: content-box;
+  }
+
+  .ik, .ikon { font-family: 'Segoe Fluent Icons', 'Segoe MDL2 Assets'; font-size: 16px; }
+  .spacer { flex: 1; }
+
+  button {
+    font: inherit; color: var(--teks);
+    background: var(--tombol);
+    border: 1px solid var(--tepi-tombol);
+    border-bottom-color: var(--tepi-bawah);
+    border-radius: 4px; min-height: 32px; padding: 0 12px; margin: 0;
+    display: inline-flex; align-items: center; gap: 8px; cursor: default;
+  }
+  button:hover { background: var(--tombol-hover); }
+  button:active { background: var(--tombol-tekan); color: var(--teks2); }
+  button.ikon { width: 40px; padding: 0; justify-content: center; }
+  button.teks10 { width: 56px; padding: 0; justify-content: center; }
+  button.aktif, button.utama {
+    background: var(--aksen); color: var(--teks-aksen); border-color: transparent;
+  }
+  button.aktif:hover, button.utama:hover { background: var(--aksen); opacity: .9; }
+  button.aktif:active, button.utama:active { background: var(--aksen); opacity: .8; color: var(--teks-aksen); }
+
+  #bar { display: flex; align-items: center; gap: 4px; padding: 10px 12px; }
+
+  #daftar {
+    flex: 1; overflow-y: auto; margin: 0 12px; padding: 4px;
+    background: var(--kartu); border: 1px solid var(--garis); border-radius: 8px;
+  }
+  .baris {
+    position: relative; height: 40px; line-height: 40px; margin: 2px 0;
+    padding: 0 12px; border-radius: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .baris:hover { background: var(--hover); }
+  .baris.terpilih { background: var(--pilih); }
+  .baris.main { font-weight: 600; }
+  .baris.main::before {
+    content: ''; position: absolute; left: 0; top: 12px;
+    width: 3px; height: 16px; border-radius: 2px; background: var(--aksen);
+  }
+  .baris.tepiAtas { box-shadow: inset 0 2px 0 var(--aksen); }
+  .baris.tepiBawah { box-shadow: inset 0 -2px 0 var(--aksen); }
+
+  #kontrol {
+    margin: 12px; padding: 12px 16px;
+    background: var(--kartu); border: 1px solid var(--garis); border-radius: 8px;
+  }
+  #atasKontrol { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  #judul { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #waktu { color: var(--teks2); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .baris-kontrol { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+  #volumeAngka { width: 40px; text-align: right; color: var(--teks2); }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; background: transparent;
+    height: 20px; margin: 6px 0; cursor: default;
+  }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--aksen) var(--isi, 0%), var(--jalur) var(--isi, 0%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+    border: 1px solid var(--garis);
+    background: radial-gradient(circle, var(--aksen) 5px, var(--thumb) 6px);
+  }
+  input[type=range]:hover::-webkit-slider-thumb {
+    background: radial-gradient(circle, var(--aksen) 6px, var(--thumb) 7px);
+  }
+
+  #menuKlik {
+    position: fixed; z-index: 10; padding: 4px;
+    background: var(--kartu); border: 1px solid var(--garis); border-radius: 8px;
+    box-shadow: 0 8px 16px rgba(0,0,0,.28);
+  }
+  #menuKlik button { width: 100%; min-width: 140px; background: transparent; border-color: transparent; }
+  #menuKlik button:hover { background: var(--hover); }
+
+  #panelSettings {
+    position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.4);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #dialog {
+    width: 440px; padding: 24px; background: var(--kartu);
+    border: 1px solid var(--garis); border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0,0,0,.35);
+  }
+  #dialog h2 { margin: 0 0 16px; font-size: 20px; font-weight: 600; }
+  .baris-set { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+  .baris-set input[type=checkbox] { accent-color: var(--aksen); width: 18px; height: 18px; }
+  .baris-set input[type=number] {
+    width: 70px; height: 32px; padding: 0 8px; font: inherit; color: var(--teks);
+    background: var(--tombol); border: 1px solid var(--tepi-tombol);
+    border-bottom-color: var(--aksen); border-radius: 4px; user-select: text;
+  }
+  .tombol-dialog { display: flex; justify-content: flex-end; margin-top: 20px; }
+  /* ===== Mica dan halaman Settings ===== */
+:root { --kartu: rgba(255,255,255,.7); --solid: #f9f9f9; }
+@media (prefers-color-scheme: dark) {
+  :root { --kartu: rgba(255,255,255,.05); --solid: #2b2b2b; }
+}
+body { background: transparent; }
+#menuKlik { background: var(--solid); }
+
+#panelSettings {
+  position: fixed; inset: 40px 0 0 0; z-index: 20;
+  display: flex; flex-direction: column;
+  align-items: stretch; justify-content: flex-start;
+  background: transparent;
+}
+body:has(#panelSettings:not([hidden])) #panelVideo,
+body:has(#panelSettings:not([hidden])) #bar,
+body:has(#panelSettings:not([hidden])) #daftar,
+body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
+
+#headerSet { display: flex; align-items: center; gap: 8px; padding: 16px 36px 12px 36px; }
+#headerSet h1 { margin: 0; font-size: 28px; font-weight: 600; }
+#isiSet { padding: 8px 36px; max-width: 784px; }
+.kartuSet {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px; margin-bottom: 4px;
+  background: var(--kartu); border: 1px solid var(--garis); border-radius: 4px;
+}
+.judulSet { font-size: 14px; }
+.ketSet { font-size: 12px; color: var(--teks2); margin-top: 2px; }
+.kotakAngka { display: flex; align-items: center; gap: 8px; color: var(--teks2); }
+.kotakAngka input[type=number] {
+  width: 80px; height: 32px; padding: 0 8px; font: inherit; color: var(--teks);
+  background: var(--tombol); border: 1px solid var(--tepi-tombol);
+  border-bottom-color: var(--aksen); border-radius: 4px; user-select: text;
+}
+.saklar { position: relative; display: inline-flex; align-items: center; }
+.saklar input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.geser {
+  position: relative; width: 40px; height: 20px; border-radius: 10px;
+  border: 1px solid var(--teks2); transition: background .15s;
+}
+.geser::before {
+  content: ''; position: absolute; top: 3px; left: 3px;
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--teks2); transition: all .15s;
+}
+.saklar input:checked + .geser { background: var(--aksen); border-color: var(--aksen); }
+.saklar input:checked + .geser::before { left: 23px; background: var(--teks-aksen); }
+
+/* ===== Custom titlebar ===== */
+#titlebar {
+  position: relative; z-index: 30; flex: none; height: 40px;
+  display: flex; align-items: center; gap: 0;
+  padding: 0 140px 0 0; -webkit-app-region: drag;
+}
+#titlebar button {
+  -webkit-app-region: no-drag; width: 48px; height: 40px; min-height: 40px;
+  padding: 0; justify-content: center; font-size: 12px;
+  border: 0; border-radius: 0; background: transparent;
+  transition: background-color .15s;
+}
+#titlebar button:hover { background: var(--hover); }
+#titlebar button:active { background: var(--pilih); }
+#titlebar #btnTutupSettings {
+  width: 0; overflow: hidden; opacity: 0; pointer-events: none;
+  transform: translateX(-16px);
+  transition: width .3s cubic-bezier(.1, .9, .2, 1), opacity .2s,
+              transform .3s cubic-bezier(.1, .9, .2, 1), background-color .15s;
+}
+#titlebar.back #btnTutupSettings {
+  width: 48px; opacity: 1; pointer-events: auto; transform: none;
+}
+#titleText { font-size: 12px; padding-left: 12px; transition: padding-left .3s cubic-bezier(.1, .9, .2, 1); }
+#titlebar.back #titleText { padding-left: 4px; }
+
+/* ===== Animasi masuk halaman Settings (kanan ke kiri) ===== */
+#panelSettings:not([hidden]) { animation: masukSettings .35s cubic-bezier(.1, .9, .2, 1) both; }
+@keyframes masukSettings {
+  from { opacity: 0; transform: translateX(80px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ===== Dropdown (ComboBox WinUI 3) ===== */
+.kombo { position: relative; }
+.komboBtn { width: 180px; padding: 0 12px; justify-content: space-between; }
+.komboBtn:focus { outline: none; }
+.komboBtn .ik { font-size: 10px; color: var(--teks2); }
+.komboList {
+  position: absolute; left: 0; width: 100%; z-index: 40;
+  display: flex; flex-direction: column; gap: 2px; padding: 4px;
+  background: var(--solid); border: 1px solid var(--garis); border-radius: 8px;
+  box-shadow: 0 8px 16px rgba(0,0,0,.28);
+  color: var(--teks); animation: bukaKombo .12s ease-out;
+}
+@keyframes bukaKombo { from { opacity: 0; transform: scaleY(.9); } to { opacity: 1; transform: none; } }
+.komboItem {
+  position: relative; height: 32px; line-height: 32px; padding: 0 11px;
+  border-radius: 4px; white-space: nowrap;
+}
+.komboItem:hover { background: var(--hover); }
+.komboItem.dipilih { background: var(--pilih); }
+.komboItem.dipilih::before {
+  content: ''; position: absolute; left: 0; top: 8px;
+  width: 3px; height: 16px; border-radius: 2px; background: var(--aksen);
+}
+
+/* ===== NumberBox (WinUI 3) ===== */
+.nb {
+  display: flex; align-items: center; width: 108px; height: 32px; padding-right: 4px;
+  background: var(--tombol); border: 1px solid var(--tepi-tombol);
+  border-bottom-color: var(--aksen); border-radius: 4px;
+}
+.nb input[type=number] {
+  flex: 1; min-width: 0; width: auto; height: 30px; padding: 0 8px;
+  border: 0; background: transparent; outline: none;
+}
+.nb input[type=number]::-webkit-inner-spin-button,
+.nb input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.nbBtn {
+  display: none; width: 24px; height: 24px; min-height: 0; padding: 0;
+  justify-content: center; border: 0; background: transparent;
+  font-size: 10px; color: var(--teks2);
+}
+.nb:hover .nbBtn, .nb:focus-within .nbBtn { display: inline-flex; }
+.nbBtn:hover { background: var(--hover); }
+.nbBtn:active { background: var(--pilih); }
+
+/* ===== Animasi masuk halaman utama (bawah ke atas) ===== */
+#halamanUtama { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#tengah { flex: 1; min-height: 0; display: flex; }
+
+/* Area video (kiri) */
+#panelVideo {
+  flex: 0 0 0px; min-width: 0; margin: 10px 0 0 0; overflow: hidden;
+  background: #000; border-radius: 8px; opacity: 0;
+  transition: flex .4s cubic-bezier(.1, .9, .2, 1), margin .4s cubic-bezier(.1, .9, .2, 1), opacity .3s;
+}
+#tengah.video #panelVideo { flex: 1 1 0px; margin-left: 12px; margin-right: 12px; opacity: 1; }
+#audio { display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+
+/* Pane playlist (kanan): Open, Add, dan daftar lagu */
+#panelKanan {
+  flex: 1 1 0px; min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  white-space: nowrap; visibility: visible;
+  transition: flex .4s cubic-bezier(.1, .9, .2, 1), opacity .3s, visibility 0s;
+}
+#tengah.video #panelKanan { flex: 0 0 340px; }
+#tengah.tutup #panelKanan {
+  flex: 0 0 0px; opacity: 0; visibility: hidden; pointer-events: none;
+  transition: flex .4s cubic-bezier(.1, .9, .2, 1), opacity .3s, visibility 0s linear .4s;
+}
+#tengah.tutup:not(.video) #panelKanan { flex: 1 1 0px; }
+
+/* ===== Window control custom (hanya tampil saat fullscreen) ===== */
+#winCtl { display: none; margin-left: auto; height: 100%; }
+#winCtl button { width: 46px; height: 40px; min-height: 40px; font-size: 10px; }
+#winCtl #fsTutup:hover { background: #c42b1c; color: #ffffff; }
+#winCtl #fsTutup:active { background: #b22a1b; color: #ffffff; opacity: .9; }
+
+/* ===== Fullscreen ===== */
+:root { --akrilik: rgba(243,243,243,.74); }
+@media (prefers-color-scheme: dark) { :root { --akrilik: rgba(44,44,44,.72); } }
+
+body.fs #panelKanan { display: none; }
+body.fs #tengah #panelVideo {
+  position: fixed; inset: 0; z-index: 40; margin: 0; border-radius: 0;
+  flex: none; opacity: 1; transition: none;
+}
+/* Kontrol melayang dengan blur di belakangnya */
+body.fs #kontrol {
+  position: fixed; z-index: 50; left: 50%; bottom: 28px; margin: 0;
+  width: min(860px, calc(100% - 48px)); transform: translateX(-50%);
+  background: var(--akrilik);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6); backdrop-filter: blur(40px) saturate(1.6);
+  box-shadow: 0 8px 32px rgba(0,0,0,.35);
+  transition: opacity .25s, transform .35s cubic-bezier(.1, .9, .2, 1);
+}
+body.fs:not(.bawah) #kontrol { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(24px); }
+/* Titlebar muncul saat mouse ke tepi atas layar */
+body.fs #titlebar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 60; padding-right: 0;
+  background: var(--akrilik);
+  -webkit-backdrop-filter: blur(40px) saturate(1.6); backdrop-filter: blur(40px) saturate(1.6);
+  border-bottom: 1px solid var(--garis);
+  transform: translateY(-100%); -webkit-app-region: no-drag;
+  transition: transform .3s cubic-bezier(.1, .9, .2, 1);
+}
+body.fs.atas #titlebar { transform: none; }
+body.fs #winCtl { display: flex; }
+body.fs.diam, body.fs.diam * { cursor: none; }
+/* Fullscreen: latar tombol dibuat tipis, ikon dan teks tetap 100% */
+body.fs #kontrol {
+  --tombol: rgba(255,255,255,.3);
+  --tombol-hover: rgba(255,255,255,.2);
+  --tombol-tekan: rgba(255,255,255,.12);
+}
+@media (prefers-color-scheme: dark) {
+  body.fs #kontrol {
+    --tombol: rgba(255,255,255,.03);
+    --tombol-hover: rgba(255,255,255,.05);
+    --tombol-tekan: rgba(255,255,255,.015);
+  }
+}
+/* Settings dan Show/Hide Playlist tidak dipakai saat fullscreen */
+body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
+
+/* ===== Splash screen ===== */
+#splash {
+  position: fixed; inset: 0; z-index: 150;
+  display: flex; align-items: center; justify-content: center;
+  background: #ffffff; -webkit-app-region: drag;
+  transition: opacity .3s ease-out;
+}
+@media (prefers-color-scheme: dark) { #splash { background: #202020; } }
+#splash img {
+  width: 112px; height: 112px; -webkit-user-drag: none;
+  animation: splashIkon .5s cubic-bezier(.1, .9, .2, 1) both;
+}
+#splash.hilang { opacity: 0; pointer-events: none; }
+@keyframes splashIkon { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+
+/* ===== Tooltip (gaya WinUI 3) ===== */
+#tip {
+  position: fixed; left: 0; top: 0; z-index: 200; max-width: 320px;
+  padding: 5px 9px 7px; font-size: 12px; line-height: 16px; white-space: normal;
+  color: var(--teks); background: var(--solid);
+  border: 1px solid var(--garis); border-radius: 4px;
+  box-shadow: 0 4px 8px rgba(0,0,0,.14);
+  pointer-events: none; opacity: 0; visibility: hidden;
+  transition: opacity .083s linear, visibility 0s linear .083s;
+}
+#tip.tampil { opacity: 1; visibility: visible; transition: opacity .083s linear; }
+
+/* ===== Dialog pesan (ContentDialog WinUI 3) ===== */
+#dialogPesan {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0,0,0,.4); -webkit-app-region: no-drag;
+  animation: smokeMasuk .15s ease-out;
+}
+.cd {
+  width: 360px; max-width: calc(100% - 48px); overflow: hidden;
+  background: var(--solid); border: 1px solid var(--garis); border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.35);
+  animation: cdMasuk .25s cubic-bezier(.1, .9, .2, 1);
+}
+.cd-isi { padding: 24px; }
+#cdJudul { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.cd-bawah {
+  display: flex; gap: 8px; padding: 24px;
+  background: var(--hover); border-top: 1px solid var(--garis);
+}
+.cd-bawah button { flex: 1; justify-content: center; }
+@keyframes smokeMasuk { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cdMasuk { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+#halamanUtama.masuk { animation: masukUtama .4s cubic-bezier(.1, .9, .2, 1) backwards; }
+@keyframes masukUtama {
+  from { opacity: 0; transform: translateY(60px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+<body>
+<div id="splash"><img src="app-icon.png" alt=""></div>
+<div id="titlebar">
+  <button id="btnTutupSettings" class="ikon" title="Back">&#xE72B;</button>
+  <span id="titleText">BV Media Player</span>
+  <div id="winCtl">
+    <button id="fsMin" class="ik" title="Minimize">&#xE921;</button>
+    <button id="fsKeluar" class="ik" title="Exit full screen (Esc)">&#xE73F;</button>
+    <button id="fsTutup" class="ik" title="Close">&#xE8BB;</button>
+  </div>
+</div>
+
+<div id="halamanUtama" class="masuk">
+<div id="tengah">
+<div id="panelVideo"><video id="audio" playsinline></video></div>
+<div id="panelKanan">
+<div id="bar">
+  <button id="btnBuka" title="Ctrl+O"><span class="ik">&#xE838;</span>Open</button>
+  <button id="btnTambah" title="Ctrl+Shift+O"><span class="ik">&#xE710;</span>Add</button>
+  <span class="spacer"></span>
+</div>
+
+<div id="daftar"></div>
+</div>
+</div>
+
+<div id="kontrol">
+  <div id="atasKontrol">
+    <div id="judul">No song yet</div>
+    <div id="waktu">0:00 / 0:00</div>
+  </div>
+  <input type="range" id="seekbar" min="0" max="1000" value="0" style="width:100%">
+
+  <div class="baris-kontrol">
+    <button id="btnPrev" class="ikon" title="Previous">&#xE892;</button>
+    <button id="btnMundur" class="teks10" title="Back 10 seconds">↺ 10</button>
+    <button id="btnPlay" class="ikon utama" title="Play / Pause (Space)">&#xE768;</button>
+    <button id="btnStop" class="ikon" title="Stop">&#xE71A;</button>
+    <button id="btnMaju" class="teks10" title="Forward 10 seconds">10 ↻</button>
+    <button id="btnNext" class="ikon" title="Next">&#xE893;</button>
+    <span class="spacer"></span>
+    <button id="btnMute" class="ikon" title="Mute">&#xE767;</button>
+    <input type="range" id="volume" min="0" max="100" value="100" style="width:120px">
+    <span id="volumeAngka">100%</span>
+    <button id="btnFullscreen" class="ikon" title="Full screen (Ctrl+F)" hidden>&#xE740;</button>
+  </div>
+
+  <div class="baris-kontrol">
+    <button id="btnPlayFade"><span class="ik">&#xE768;</span>Play Fade In</button>
+    <button id="btnStopFade"><span class="ik">&#xE71A;</span>Stop Fade Out</button>
+    <span class="spacer"></span>
+    <button id="btnRepeat" class="ikon" title="Repeat: Off"><span class="ik" id="ikRepeat">&#xE8EE;</span></button>
+    <button id="btnShuffle" class="ikon" title="Shuffle"><span class="ik">&#xE8B1;</span></button>
+    <button id="btnPlaylist" class="ikon aktif" title="Show / hide playlist"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor"/><path d="M10 2.5h2.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10z" fill="currentColor" opacity=".4"/><path d="M10 2.5v11" stroke="currentColor"/></svg></button>
+    <button id="btnSettings" class="ikon" title="Settings"><span class="ik">&#xE713;</span></button>
+  </div>
+</div>
+</div>
+
+<div id="menuKlik" hidden>
+  <button id="menuHapus"><span class="ik">&#xE74D;</span>Remove</button>
+</div>
+
+<div id="panelSettings" hidden>
+  <div id="headerSet">
+    <h1>Settings</h1>
+  </div>
+  <div id="isiSet">
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet">Theme</div>
+        <div class="ketSet">Select which app theme to display</div>
+      </div>
+      <div class="kotakAngka">
+        <div class="kombo">
+          <button id="setTema" class="komboBtn"><span id="setTemaLabel">Use System Settings</span><span class="ik">&#xE70D;</span></button>
+          <div id="setTemaList" class="komboList" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet">Volume on startup</div>
+        <div class="ketSet">Reset volume to 100% every time the app opens</div>
+      </div>
+      <label class="saklar"><input type="checkbox" id="setResetVolume"><span class="geser"></span></label>
+    </div>
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet">Play Fade In</div>
+        <div class="ketSet">How long the volume takes to rise when Play Fade In is pressed</div>
+      </div>
+      <div class="kotakAngka"><div class="nb"><input type="number" id="setFadeIn" min="0" max="30" step="0.5"><button class="nbBtn ik" data-for="setFadeIn" data-dir="1" tabindex="-1">&#xE70E;</button><button class="nbBtn ik" data-for="setFadeIn" data-dir="-1" tabindex="-1">&#xE70D;</button></div> seconds</div>
+    </div>
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet">Stop Fade Out</div>
+        <div class="ketSet">How long the volume takes to fall when Stop Fade Out is pressed</div>
+      </div>
+      <div class="kotakAngka"><div class="nb"><input type="number" id="setFadeOut" min="0" max="30" step="0.5"><button class="nbBtn ik" data-for="setFadeOut" data-dir="1" tabindex="-1">&#xE70E;</button><button class="nbBtn ik" data-for="setFadeOut" data-dir="-1" tabindex="-1">&#xE70D;</button></div> seconds</div>
+    </div>
+  </div>
+</div>
+
+<div id="dialogPesan" hidden>
+  <div class="cd" role="alertdialog" aria-modal="true" aria-labelledby="cdJudul">
+    <div class="cd-isi"><div id="cdJudul">Sorry, we can't open this file.</div></div>
+    <div class="cd-bawah"><button id="cdTutup" class="utama">Close</button></div>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+<input type="file" id="pilihFile" accept="audio/*,video/*,.mkv,.avi,.wmv,.wma,.mka,.flac,.opus" multiple hidden>
+<script>
+const $ = (id) => document.getElementById(id);
+const audio = $('audio');   // elemen <video>: bisa memutar audio maupun video
+const tengah = $('tengah');
+const judul = $('judul');
+const seekbar = $('seekbar');
+const waktu = $('waktu');
+const btnPlay = $('btnPlay');
+const volume = $('volume');
+const volumeAngka = $('volumeAngka');
+const pilihFile = $('pilihFile');
+const daftarEl = $('daftar');
+const menuKlik = $('menuKlik');
+const panelSettings = $('panelSettings');
+const btnRepeat = $('btnRepeat');
+const btnShuffle = $('btnShuffle');
+
+let daftarLagu = [];      // isi playlist
+let indeksMain = -1;      // lagu yang sedang dimuat
+let terpilih = -1;        // baris yang disorot di playlist
+let repeat = 'off';       // off / on / all
+let acak = false;         // shuffle
+let sudahMain = new Set();
+let riwayat = [];
+let faktorFade = 1;
+let idFade = null;
+let modeTambah = false;
+let sedangVideo = false;  // lagu yang dimuat adalah video
+let kompakSekarang = false;  // jendela sedang dikecilkan (tanpa playlist)
+let akanBerhenti = false;    // sedang fade out cepat untuk pause / stop
+
+// ===== Pengaturan (tersimpan otomatis) =====
+const pengaturan = { resetVolume: true, fadeIn: 2, fadeOut: 2, tema: 'system' };
+try {
+  Object.assign(pengaturan, JSON.parse(localStorage.getItem('pengaturan') || '{}'));
+} catch (e) {}
+function simpanPengaturan() {
+  localStorage.setItem('pengaturan', JSON.stringify(pengaturan));
+}
+
+// ===== Umum =====
+function format(detik) {
+  if (!isFinite(detik)) return '0:00';
+  const m = Math.floor(detik / 60);
+  const s = Math.floor(detik % 60).toString().padStart(2, '0');
+  return m + ':' + s;
+}
+
+function terapkanVolume() {
+  audio.volume = (volume.value / 100) * faktorFade;
+  volumeAngka.textContent = volume.value + '%';
+}
+
+function kirimKeWindows(nama, meta) {
+  // Tag asli dari file dikirim apa adanya; bila tidak ada, judul memakai nama file
+  const data = { title: (meta && meta.title) || nama };
+  if (meta && meta.artist) data.artist = meta.artist;
+  if (meta && meta.album) data.album = meta.album;
+  if (meta && meta.artUrl) data.artwork = [{ src: meta.artUrl, type: meta.artType || '' }];
+  navigator.mediaSession.metadata = new MediaMetadata(data);
+}
+
+// Baca tag (judul, artis, album, cover bawaan) lewat proses utama; hasilnya disimpan di lagu.meta
+async function muatMetadata(lagu) {
+  if (lagu.meta !== undefined) return lagu.meta;
+  let hasil = null;
+  if (window.app && window.app.bacaMetadata && lagu.sumber) {
+    try { hasil = await window.app.bacaMetadata(lagu.sumber); } catch (e) {}
+  }
+  if (hasil) {
+    hasil.artUrl = '';
+    if (hasil.gambar && hasil.gambar.data) {
+      hasil.artType = hasil.gambar.format || '';
+      hasil.artUrl = URL.createObjectURL(new Blob([hasil.gambar.data], { type: hasil.artType }));
+    }
+    delete hasil.gambar;
+  }
+  lagu.meta = hasil;
+  return hasil;
+}
+
+function mainkan() { audio.play().catch(() => {}); }
+
+// ===== Fade =====
+function jalankanFade(dari, ke, detik, selesai) {
+  clearInterval(idFade);
+  if (detik <= 0) {
+    faktorFade = ke;
+    terapkanVolume();
+    if (selesai) selesai();
+    return;
+  }
+  const mulai = performance.now();
+  idFade = setInterval(() => {
+    const t = Math.min(1, (performance.now() - mulai) / (detik * 1000));
+    faktorFade = dari + (ke - dari) * t;
+    terapkanVolume();
+    if (t >= 1) {
+      clearInterval(idFade);
+      idFade = null;
+      if (selesai) selesai();
+    }
+  }, 30);
+}
+
+function batalkanFade() {
+  clearInterval(idFade);
+  idFade = null;
+  faktorFade = 1;
+  terapkanVolume();
+  if (akanBerhenti) {
+    akanBerhenti = false;
+    btnPlay.textContent = audio.paused ? '\uE768' : '\uE769';
+    navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+  }
+}
+
+function stopLagu() {
+  batalkanFade();
+  audio.pause();
+  audio.currentTime = 0;
+}
+
+function playFadeIn() {
+  if (!audio.paused) return;
+  batalkanFade();
+  faktorFade = 0;
+  terapkanVolume();
+  if (!mulaiMain()) { batalkanFade(); return; }
+  jalankanFade(0, 1, pengaturan.fadeIn);
+}
+
+function stopFadeOut() {
+  if (audio.paused) return;
+  jalankanFade(faktorFade, 0, pengaturan.fadeOut, stopLagu);
+}
+
+// ===== Playlist =====
+function ambilAudio(daftarFile) {
+  return Array.from(daftarFile).filter((f) =>
+    f.type.startsWith('audio/') || f.type.startsWith('video/') ||
+    /\.(mp3|wav|flac|m4a|aac|ogg|oga|opus|weba|wma|mka|aif|aiff|mp4|m4v|mov|webm|mkv|ogv|avi|wmv|mpg|mpeg|3gp|flv)$/i.test(f.name)
+  );
+}
+
+function lepasUrl(lagu) {
+  if (lagu.url.startsWith('blob:')) URL.revokeObjectURL(lagu.url);
+  if (lagu.meta && lagu.meta.artUrl) URL.revokeObjectURL(lagu.meta.artUrl);
+}
+
+function perbaruiTanda() {
+  Array.from(daftarEl.children).forEach((baris, i) => {
+    baris.className = 'baris' + (i === terpilih ? ' terpilih' : '') + (i === indeksMain ? ' main' : '');
+  });
+}
+
+let dragDari = -1;
+
+function bersihkanTepi() {
+  Array.from(daftarEl.children).forEach((b) => b.classList.remove('tepiAtas', 'tepiBawah'));
+}
+
+function petaIndeks(x, dari, ke) {
+  if (x === dari) return ke;
+  if (dari < ke && x > dari && x <= ke) return x - 1;
+  if (dari > ke && x >= ke && x < dari) return x + 1;
+  return x;
+}
+
+function pindahLagu(dari, ke) {
+  if (dari === ke) return;
+  const [lagu] = daftarLagu.splice(dari, 1);
+  daftarLagu.splice(ke, 0, lagu);
+  indeksMain = indeksMain < 0 ? -1 : petaIndeks(indeksMain, dari, ke);
+  terpilih = petaIndeks(terpilih, dari, ke);
+  sudahMain = new Set(Array.from(sudahMain, (x) => petaIndeks(x, dari, ke)));
+  riwayat = riwayat.map((x) => petaIndeks(x, dari, ke));
+  gambarDaftar();
+}
+
+function gambarDaftar() {
+  daftarEl.innerHTML = '';
+  daftarLagu.forEach((lagu, i) => {
+    const baris = document.createElement('div');
+    baris.textContent = lagu.nama;
+    baris.draggable = true;
+    baris.onclick = () => { terpilih = i; perbaruiTanda(); };
+    baris.ondblclick = () => putarIndeks(i);
+    baris.oncontextmenu = (e) => {
+      e.preventDefault();
+      terpilih = i;
+      perbaruiTanda();
+      menuKlik.style.left = e.clientX + 'px';
+      menuKlik.style.top = e.clientY + 'px';
+      menuKlik.hidden = false;
+    };
+    baris.ondragstart = (e) => {
+      dragDari = i;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(i));
+    };
+    baris.ondragover = (e) => {
+      if (dragDari < 0) return;
+      e.preventDefault();
+      bersihkanTepi();
+      if (dragDari !== i) baris.classList.add(dragDari < i ? 'tepiBawah' : 'tepiAtas');
+    };
+    baris.ondrop = (e) => {
+      if (dragDari < 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const dari = dragDari;
+      dragDari = -1;
+      bersihkanTepi();
+      pindahLagu(dari, i);
+    };
+    baris.ondragend = () => { dragDari = -1; bersihkanTepi(); };
+    daftarEl.appendChild(baris);
+  });
+  perbaruiTanda();
+}
+
+function putarIndeks(i, catatRiwayat = true) {
+  if (i < 0 || i >= daftarLagu.length) return;
+  if (catatRiwayat && indeksMain >= 0 && indeksMain !== i) riwayat.push(indeksMain);
+  indeksMain = i;
+  sudahMain.add(i);
+  const lagu = daftarLagu[i];
+  audio.src = lagu.url;
+  judul.textContent = lagu.nama;
+  kirimKeWindows(lagu.nama, lagu.meta);
+  if (lagu.meta === undefined) {
+    muatMetadata(lagu).then((m) => {
+      if (m && daftarLagu[indeksMain] === lagu) kirimKeWindows(lagu.nama, m);
+    });
+  }
+  mainkan();
+  perbaruiTanda();
+  const aktif = daftarEl.children[i];
+  if (aktif) aktif.scrollIntoView({ block: 'nearest' });
+}
+
+function mulaiMain() {
+  if (indeksMain === -1) {
+    if (daftarLagu.length === 0) return false;
+    putarIndeks(terpilih >= 0 ? terpilih : 0);
+    return true;
+  }
+  mainkan();
+  return true;
+}
+
+function kosongkanPemutar() {
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  judul.textContent = 'No song yet';
+  aturModeVideo(false);
+  seekbar.value = 0;
+  waktu.textContent = '0:00 / 0:00';
+  btnPlay.textContent = '\uE768';
+  navigator.mediaSession.metadata = null;
+}
+
+function kosongkanDaftar() {
+  batalkanFade();
+  kosongkanPemutar();
+  daftarLagu.forEach(lepasUrl);
+  daftarLagu = [];
+  indeksMain = -1;
+  terpilih = -1;
+  sudahMain.clear();
+  riwayat = [];
+  gambarDaftar();
+}
+
+function tambahFile(daftarFile) {
+  const files = ambilAudio(daftarFile);
+  if (files.length === 0) {
+    if (daftarFile.length > 0) tampilPesan();
+    return;
+  }
+  files.forEach((f) => {
+    let sumber = '';
+    try { if (window.app && window.app.pathFile) sumber = window.app.pathFile(f); } catch (e) {}
+    daftarLagu.push({ nama: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), sumber });
+  });
+  if (terpilih < 0) terpilih = 0;
+  gambarDaftar();
+}
+
+function bukaFile(daftarFile) {
+  if (ambilAudio(daftarFile).length === 0) {
+    if (daftarFile.length > 0) tampilPesan();
+    return;
+  }
+  kosongkanDaftar();
+  tambahFile(daftarFile);
+  putarIndeks(0);
+}
+
+function hapusTerpilih() {
+  if (terpilih < 0 || terpilih >= daftarLagu.length) return;
+  const i = terpilih;
+  if (i === indeksMain) {
+    batalkanFade();
+    kosongkanPemutar();
+    indeksMain = -1;
+  } else if (i < indeksMain) {
+    indeksMain--;
+  }
+  lepasUrl(daftarLagu[i]);
+  daftarLagu.splice(i, 1);
+  terpilih = Math.min(i, daftarLagu.length - 1);
+  sudahMain.clear();
+  riwayat = [];
+  gambarDaftar();
+}
+
+function cariBerikut(otomatis) {
+  if (daftarLagu.length === 0) return -1;
+  if (acak) {
+    const semua = daftarLagu.map((_, i) => i);
+    let sisa = semua.filter((i) => !sudahMain.has(i) && i !== indeksMain);
+    if (sisa.length === 0) {
+      if (otomatis && repeat !== 'all') return -1;
+      sudahMain.clear();
+      sisa = semua.filter((i) => i !== indeksMain);
+      if (sisa.length === 0) sisa = [indeksMain];
+    }
+    return sisa[Math.floor(Math.random() * sisa.length)];
+  }
+  let berikut = indeksMain + 1;
+  if (berikut >= daftarLagu.length) {
+    if (otomatis && repeat !== 'all') return -1;
+    berikut = 0;
+  }
+  return berikut;
+}
+
+// ===== Tombol =====
+function bukaDialog(tambah) {
+  modeTambah = tambah;
+  pilihFile.click();
+}
+$('btnBuka').onclick = () => bukaDialog(false);
+$('btnTambah').onclick = () => bukaDialog(true);
+pilihFile.onchange = () => {
+  if (pilihFile.files.length > 0) {
+    if (modeTambah) tambahFile(pilihFile.files);
+    else bukaFile(pilihFile.files);
+  }
+  pilihFile.value = '';
+};
+
+btnPlay.onclick = () => {
+  if (audio.paused) { batalkanFade(); mulaiMain(); }
+  else { batalkanFade(); audio.pause(); }
+};
+$('btnStop').onclick = stopLagu;
+$('btnPlayFade').onclick = playFadeIn;
+$('btnStopFade').onclick = stopFadeOut;
+$('btnMundur').onclick = () => {
+  audio.currentTime = Math.max(0, audio.currentTime - 10);
+};
+$('btnMaju').onclick = () => {
+  audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10);
+};
+$('btnNext').onclick = () => {
+  batalkanFade();
+  const i = cariBerikut(false);
+  if (i >= 0) putarIndeks(i);
+};
+$('btnPrev').onclick = () => {
+  batalkanFade();
+  if (audio.currentTime > 3 || indeksMain < 0) { audio.currentTime = 0; return; }
+  if (acak) {
+    if (riwayat.length > 0) putarIndeks(riwayat.pop(), false);
+    else audio.currentTime = 0;
+    return;
+  }
+  let i = indeksMain - 1;
+  if (i < 0 && repeat === 'all') i = daftarLagu.length - 1;
+  if (i < 0) audio.currentTime = 0;
+  else putarIndeks(i, false);
+};
+
+const labelRepeat = { off: 'Off', on: 'On', all: 'All' };
+btnRepeat.onclick = () => {
+  repeat = repeat === 'off' ? 'on' : repeat === 'on' ? 'all' : 'off';
+  $('ikRepeat').textContent = repeat === 'on' ? '\uE8ED' : '\uE8EE';
+  btnRepeat.title = 'Repeat: ' + labelRepeat[repeat];
+  btnRepeat.classList.toggle('aktif', repeat !== 'off');
+};
+$('btnPlaylist').onclick = () => aturPane(tengah.classList.contains('tutup'));
+btnShuffle.onclick = () => {
+  acak = !acak;
+  sudahMain.clear();
+  if (indeksMain >= 0) sudahMain.add(indeksMain);
+  btnShuffle.classList.toggle('aktif', acak);
+};
+
+$('menuHapus').onclick = hapusTerpilih;
+
+// ===== Settings =====
+$('btnSettings').onclick = () => {
+  $('setResetVolume').checked = pengaturan.resetVolume;
+  $('setFadeIn').value = pengaturan.fadeIn;
+  $('setFadeOut').value = pengaturan.fadeOut;
+  $('setTemaLabel').textContent = labelTema(pengaturan.tema);
+  panelSettings.hidden = false;
+  $('titlebar').classList.add('back');
+  sesuaikanJendela();
+};
+$('btnTutupSettings').onclick = () => {
+  tutupKombo();
+  panelSettings.hidden = true;
+  $('titlebar').classList.remove('back');
+  animasiUtama();
+  sesuaikanJendela();
+};
+
+// Animasi masuk halaman utama (dipanggil lagi saat keluar dari Settings)
+function animasiUtama() {
+  const h = $('halamanUtama');
+  h.classList.remove('masuk');
+  void h.offsetWidth;
+  h.classList.add('masuk');
+}
+
+// Dropdown tema
+const OPSI_TEMA = [
+  { v: 'system', l: 'Use System Settings' },
+  { v: 'light', l: 'Light' },
+  { v: 'dark', l: 'Dark' }
+];
+const komboList = $('setTemaList');
+function labelTema(v) { return (OPSI_TEMA.find((o) => o.v === v) || OPSI_TEMA[0]).l; }
+function tutupKombo() { komboList.hidden = true; }
+function bukaKombo() {
+  const idx = Math.max(0, OPSI_TEMA.findIndex((o) => o.v === pengaturan.tema));
+  komboList.innerHTML = '';
+  OPSI_TEMA.forEach((o) => {
+    const item = document.createElement('div');
+    item.className = 'komboItem' + (o.v === pengaturan.tema ? ' dipilih' : '');
+    item.textContent = o.l;
+    item.onclick = () => pilihTema(o.v);
+    komboList.appendChild(item);
+  });
+  // item terpilih sejajar dengan tombol, seperti ComboBox WinUI 3
+  komboList.style.top = -(5 + idx * 34) + 'px';
+  komboList.hidden = false;
+}
+function pilihTema(v) {
+  pengaturan.tema = v;
+  simpanPengaturan();
+  $('setTemaLabel').textContent = labelTema(v);
+  tutupKombo();
+  if (window.app) window.app.setTheme(v);
+}
+$('setTema').onclick = () => { if (komboList.hidden) bukaKombo(); else tutupKombo(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupKombo(); });
+
+// Tombol naik/turun NumberBox
+document.querySelectorAll('.nbBtn').forEach((b) => {
+  b.onmousedown = (e) => e.preventDefault();
+  b.onclick = () => {
+    const inp = $(b.dataset.for);
+    if (b.dataset.dir === '1') inp.stepUp(); else inp.stepDown();
+    inp.dispatchEvent(new Event('change'));
+  };
+});
+$('setResetVolume').onchange = (e) => {
+  pengaturan.resetVolume = e.target.checked;
+  simpanPengaturan();
+};
+$('setFadeIn').onchange = (e) => {
+  pengaturan.fadeIn = Math.max(0, parseFloat(e.target.value) || 0);
+  simpanPengaturan();
+};
+$('setFadeOut').onchange = (e) => {
+  pengaturan.fadeOut = Math.max(0, parseFloat(e.target.value) || 0);
+  simpanPengaturan();
+};
+
+// ===== Volume, seekbar, status =====
+volume.oninput = () => {
+  terapkanVolume();
+  localStorage.setItem('volume', volume.value);
+};
+seekbar.oninput = () => {
+  if (audio.duration) audio.currentTime = (seekbar.value / 1000) * audio.duration;
+};
+audio.ontimeupdate = () => {
+  if (audio.duration) seekbar.value = (audio.currentTime / audio.duration) * 1000;
+  waktu.textContent = format(audio.currentTime) + ' / ' + format(audio.duration);
+};
+audio.onloadedmetadata = () => aturModeVideo(audio.videoWidth > 0);
+audio.onerror = () => {
+  if (!audio.getAttribute('src')) return;
+  const lagu = daftarLagu[indeksMain];
+  judul.textContent = "Can't play this file" + (lagu ? ': ' + lagu.nama : '');
+  btnPlay.textContent = '\uE768';
+};
+audio.onplay = () => { btnPlay.textContent = '\uE769'; bangunkanUI(); };
+audio.onpause = () => { btnPlay.textContent = '\uE768'; };
+audio.onended = () => {
+  if (repeat === 'on') { audio.currentTime = 0; mainkan(); return; }
+  const i = cariBerikut(true);
+  if (i >= 0) putarIndeks(i);
+};
+
+// ===== Drag and drop =====
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const files = e.dataTransfer.files;
+  if (!files || files.length === 0) return;
+  // di dalam kotak daftar lagu: tambahkan ke playlist;
+  // di luar kotak itu: kosongkan playlist, masukkan file, lalu langsung diputar
+  if (e.target.closest && e.target.closest('#daftar')) tambahFile(files);
+  else mainkanLangsung(files);
+});
+function mainkanLangsung(daftarFile) {
+  bukaFile(daftarFile);
+}
+
+// ===== Dialog pesan (gaya ContentDialog WinUI 3) =====
+function tampilPesan(teks) {
+  $('cdJudul').textContent = teks || "Sorry, we can't open this file.";
+  $('dialogPesan').hidden = false;
+}
+function tutupPesan() { $('dialogPesan').hidden = true; }
+$('cdTutup').onclick = tutupPesan;
+document.addEventListener('keydown', (e) => {
+  if ($('dialogPesan').hidden) return;
+  if (e.key === 'Enter' || e.key === 'Escape' || e.code === 'Space') {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    tutupPesan();
+  }
+}, true);
+
+// ===== Keyboard dan klik =====
+document.addEventListener('click', (e) => {
+  const tombol = e.target.closest('button');
+  if (tombol) tombol.blur();
+  menuKlik.hidden = true;
+  if (!e.target.closest('.kombo')) tutupKombo();
+});
+document.addEventListener('keydown', (e) => {
+  const mengetik = e.target.tagName === 'INPUT' && e.target.type !== 'range';
+  if (e.ctrlKey && e.key.toLowerCase() === 'o') {
+    e.preventDefault();
+    bukaDialog(e.shiftKey);
+  } else if (e.code === 'Space' && !mengetik) {
+    e.preventDefault();
+    btnPlay.click();
+  } else if (e.key === 'Delete' && !mengetik) {
+    hapusTerpilih();
+  }
+});
+
+// ===== Perintah dari Windows (tombol media, dll) =====
+navigator.mediaSession.setActionHandler('play', mulaiMain);
+navigator.mediaSession.setActionHandler('pause', () => audio.pause());
+navigator.mediaSession.setActionHandler('stop', stopLagu);
+navigator.mediaSession.setActionHandler('previoustrack', () => $('btnPrev').click());
+navigator.mediaSession.setActionHandler('nexttrack', () => $('btnNext').click());
+
+// ===== Saat aplikasi dibuka =====
+const volumeTersimpan = localStorage.getItem('volume');
+if (window.app) window.app.setTheme(pengaturan.tema);
+volume.value = (pengaturan.resetVolume || volumeTersimpan === null) ? 100 : volumeTersimpan;
+terapkanVolume();
+gambarDaftar();
+
+// Warna isi slider (seekbar dan volume)
+function isiSlider(el) {
+  el.style.setProperty('--isi', ((el.value - el.min) / (el.max - el.min)) * 100 + '%');
+}
+setInterval(() => { isiSlider(seekbar); isiSlider(volume); }, 50);
+// ===== Mute =====
+function tampilMute() {
+  $('btnMute').textContent = audio.muted ? '\uE74F' : '\uE767';
+}
+$('btnMute').onclick = () => {
+  audio.muted = !audio.muted;
+  tampilMute();
+};
+volume.addEventListener('input', () => {
+  if (audio.muted) { audio.muted = false; tampilMute(); }
+});
+
+// ===== Play / Pause / Stop dengan fade cepat =====
+const FADE_CEPAT = 0.5; // detik
+
+function playCepat() {
+  if (akanBerhenti) {
+    // pause / stop dibatalkan di tengah fade out: naikkan volume lagi dari posisi sekarang
+    const dari = faktorFade;
+    akanBerhenti = false;
+    btnPlay.textContent = '\uE769';
+    navigator.mediaSession.playbackState = 'playing';
+    jalankanFade(dari, 1, FADE_CEPAT * (1 - dari));
+    return;
+  }
+  if (!audio.paused) return;
+  if (indeksMain === -1) { mulaiMain(); return; }
+  batalkanFade();
+  if (audio.currentTime > 0.05) {
+    faktorFade = 0;
+    terapkanVolume();
+    mainkan();
+    jalankanFade(0, 1, FADE_CEPAT);
+  } else {
+    mainkan();
+  }
+}
+
+function pauseCepat() {
+  if (audio.paused || akanBerhenti) return;
+  akanBerhenti = true;
+  btnPlay.textContent = '\uE768';   // tombol langsung jadi Play, baru fade out
+  navigator.mediaSession.playbackState = 'paused';
+  jalankanFade(faktorFade, 0, FADE_CEPAT, () => {
+    akanBerhenti = false;
+    audio.pause();
+    batalkanFade();
+  });
+}
+
+function stopCepat() {
+  if (audio.paused) { stopLagu(); return; }
+  akanBerhenti = true;
+  btnPlay.textContent = '\uE768';   // tombol langsung jadi Play, baru fade out
+  navigator.mediaSession.playbackState = 'paused';
+  jalankanFade(faktorFade, 0, FADE_CEPAT, () => {
+    akanBerhenti = false;
+    stopLagu();
+  });
+}
+
+// Pasang ke tombol (menggantikan yang lama)
+btnPlay.onclick = () => { if (audio.paused || akanBerhenti) playCepat(); else pauseCepat(); };
+$('btnStop').onclick = stopCepat;
+navigator.mediaSession.setActionHandler('play', playCepat);
+navigator.mediaSession.setActionHandler('pause', pauseCepat);
+navigator.mediaSession.setActionHandler('stop', stopCepat);
+
+// ===== Status, posisi, dan seek untuk Windows Media Control =====
+const sesiMedia = navigator.mediaSession;
+
+function perbaruiPosisiWindows() {
+  if (!isFinite(audio.duration) || audio.duration <= 0) return;
+  try {
+    sesiMedia.setPositionState({
+      duration: audio.duration,
+      playbackRate: audio.playbackRate || 1,
+      position: Math.min(Math.max(0, audio.currentTime), audio.duration)
+    });
+  } catch (e) {}
+}
+['loadedmetadata', 'durationchange', 'seeked', 'ratechange', 'play', 'pause'].forEach((n) =>
+  audio.addEventListener(n, perbaruiPosisiWindows));
+audio.addEventListener('play', () => { sesiMedia.playbackState = 'playing'; });
+audio.addEventListener('pause', () => { sesiMedia.playbackState = 'paused'; });
+audio.addEventListener('emptied', () => {
+  sesiMedia.playbackState = 'none';
+  try { sesiMedia.setPositionState(); } catch (e) {}
+});
+
+function aksiMedia(nama, fn) { try { sesiMedia.setActionHandler(nama, fn); } catch (e) {} }
+aksiMedia('seekbackward', (d) => { audio.currentTime = Math.max(0, audio.currentTime - ((d && d.seekOffset) || 10)); });
+aksiMedia('seekforward', (d) => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 10)); });
+aksiMedia('seekto', (d) => { if (d && isFinite(d.seekTime)) audio.currentTime = d.seekTime; });
+
+// ===== Fade out audio saat aplikasi ditutup =====
+if (window.app) {
+  window.app.onAkanTutup(() => {
+    if (audio.paused) { window.app.tutupSekarang(); return; }
+    jalankanFade(faktorFade, 0, FADE_CEPAT, () => window.app.tutupSekarang());
+  });
+}
+
+// ===== File dari Windows (Open With / klik dua kali) =====
+let terakhirDariOS = 0;
+function dariOS(daftar) {
+  if (!daftar || daftar.length === 0) return;
+  const valid = daftar.filter((f) => f.valid);
+  if (valid.length === 0) { tampilPesan(); return; }
+  const baru = valid.map((f) => ({ nama: f.nama, url: f.url, sumber: f.url }));
+  const sekarang = Date.now();
+  // beberapa file yang dipilih sekaligus datang berurutan: yang berikutnya ditambahkan
+  const tambah = sekarang - terakhirDariOS < 1500 && daftarLagu.length > 0;
+  terakhirDariOS = sekarang;
+  if (tambah) {
+    baru.forEach((l) => daftarLagu.push(l));
+    gambarDaftar();
+  } else {
+    kosongkanDaftar();
+    baru.forEach((l) => daftarLagu.push(l));
+    terpilih = 0;
+    gambarDaftar();
+    putarIndeks(0);
+  }
+}
+if (window.app) {
+  window.app.onBukaFile(dariOS);
+  window.app.ambilFileAwal().then(dariOS);
+}
+
+// ===== Mode video / pane playlist =====
+function aturPane(tampil) {
+  tengah.classList.toggle('tutup', !tampil);
+  $('btnPlaylist').classList.toggle('aktif', tampil);
+  sesuaikanJendela();
+}
+
+function aturModeVideo(ada) {
+  tengah.classList.toggle('video', ada);
+  $('btnFullscreen').hidden = !ada;
+  if (ada !== sedangVideo) {
+    sedangVideo = ada;
+    aturPane(!ada);  // video: pane disembunyikan, lagu: pane dimunculkan lagi
+  }
+  if (!ada && document.body.classList.contains('fs')) toggleFullscreen(false);
+  sesuaikanJendela();
+}
+
+// Jendela mengecil (morph) saat tidak ada video dan playlist disembunyikan
+function sesuaikanJendela() {
+  if (!window.app) return;
+  const kompak = !sedangVideo && tengah.classList.contains('tutup') && panelSettings.hidden;
+  if (kompak === kompakSekarang) return;
+  kompakSekarang = kompak;
+  window.app.ubahMode(kompak, $('titlebar').offsetHeight + $('kontrol').offsetHeight + 24);
+}
+
+// ===== Fullscreen =====
+function toggleFullscreen(paksa) {
+  if (!window.app) return;
+  const sedang = document.body.classList.contains('fs');
+  const mau = typeof paksa === 'boolean' ? paksa : !sedang;
+  if (mau === sedang) return;
+  if (mau && (!tengah.classList.contains('video') || !panelSettings.hidden)) return;
+  window.app.setFullscreen(mau);
+}
+
+let idDiam = null;
+function bangunkanUI() {
+  const body = document.body;
+  body.classList.remove('diam');
+  clearTimeout(idDiam);
+  if (!body.classList.contains('fs')) return;
+  // kursor disembunyikan bila diam 3 detik (kecuali sedang di area titlebar / kontrol)
+  idDiam = setTimeout(() => {
+    if (body.classList.contains('atas') || body.classList.contains('bawah')) return;
+    body.classList.add('diam');
+  }, 3000);
+}
+
+if (window.app) {
+  window.app.onFullscreen((aktif) => {
+    const body = document.body;
+    body.classList.toggle('fs', aktif);
+    $('btnFullscreen').textContent = aktif ? '\uE73F' : '\uE740';
+    if (aktif) bangunkanUI();
+    else { clearTimeout(idDiam); body.classList.remove('diam', 'atas', 'bawah'); }
+  });
+}
+
+$('btnFullscreen').onclick = () => toggleFullscreen();
+$('panelVideo').ondblclick = () => toggleFullscreen();
+$('fsMin').onclick = () => { if (window.app) window.app.minimize(); };
+$('fsKeluar').onclick = () => toggleFullscreen(false);
+$('fsTutup').onclick = () => { if (window.app) window.app.tutupJendela(); };
+
+document.addEventListener('keydown', (e) => {
+  const fs = document.body.classList.contains('fs');
+  if ((e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && e.key === 'Enter')) {
+    e.preventDefault();
+    toggleFullscreen();
+  } else if (e.key === 'Escape' && fs) {
+    toggleFullscreen(false);
+  }
+  if (fs) bangunkanUI();
+});
+
+document.addEventListener('mousemove', (e) => {
+  const body = document.body;
+  if (!body.classList.contains('fs')) return;
+  bangunkanUI();
+  // sedang menggeser slider: biarkan kontrol tetap tampil
+  if ((e.buttons & 1) && body.classList.contains('bawah')) return;
+  // titlebar: muncul di tepi atas layar
+  if (e.clientY <= 6) body.classList.add('atas');
+  else if (e.clientY > 56) body.classList.remove('atas');
+  // kontrol: muncul hanya saat mouse di area bawah seukuran kontrol itu sendiri
+  const lebar = Math.min(860, window.innerWidth - 48);
+  const kiri = (window.innerWidth - lebar) / 2;
+  const atasZona = window.innerHeight - 28 - $('kontrol').offsetHeight;
+  const dalam = e.clientX >= kiri && e.clientX <= kiri + lebar && e.clientY >= atasZona;
+  body.classList.toggle('bawah', dalam);
+});
+document.documentElement.addEventListener('mouseleave', () => {
+  document.body.classList.remove('atas', 'bawah');
+});
+
+// ===== Tooltip gaya WinUI 3 (menggantikan tooltip bawaan dari atribut title) =====
+(() => {
+  const tip = $('tip');
+  let target = null, idTunda = null, idSembunyi = null, terakhirTutup = 0;
+
+  function ambilJudul(el) {
+    const t = el.getAttribute('title');
+    if (t === null) return;
+    el.dataset.tip = t;
+    el.removeAttribute('title');   // cegah tooltip bawaan muncul
+    if (el === target && tip.classList.contains('tampil')) { tip.textContent = t; posisi(); }
+  }
+  document.querySelectorAll('[title]').forEach(ambilJudul);
+  new MutationObserver((daftar) => daftar.forEach((m) => ambilJudul(m.target)))
+    .observe(document.body, { subtree: true, attributes: true, attributeFilter: ['title'] });
+
+  function posisi() {
+    const r = target.getBoundingClientRect();
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    const x = Math.max(4, Math.min(window.innerWidth - tw - 4, r.left + r.width / 2 - tw / 2));
+    let y = r.bottom + 6;
+    if (y + th > window.innerHeight - 4) y = r.top - th - 6;   // tidak muat di bawah: pindah ke atas
+    tip.style.left = Math.round(x) + 'px';
+    tip.style.top = Math.round(Math.max(4, y)) + 'px';
+  }
+
+  function tampil() {
+    if (!target || !target.isConnected || target.hidden) return;
+    tip.textContent = target.dataset.tip;
+    posisi();
+    tip.classList.add('tampil');
+    idSembunyi = setTimeout(sembunyi, 5000);
+  }
+
+  function sembunyi() {
+    clearTimeout(idTunda);
+    clearTimeout(idSembunyi);
+    if (tip.classList.contains('tampil')) terakhirTutup = Date.now();
+    tip.classList.remove('tampil');
+    target = null;
+  }
+
+  document.addEventListener('mouseover', (e) => {
+    const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+    if (el && el === target) return;
+    sembunyi();
+    if (!el || !el.dataset.tip) return;
+    target = el;
+    // jeda 400 ms seperti WinUI 3; pindah antar tombol dengan cepat langsung tampil
+    idTunda = setTimeout(tampil, Date.now() - terakhirTutup < 200 ? 0 : 400);
+  });
+  ['mousedown', 'keydown', 'wheel', 'dragstart', 'blur'].forEach((n) =>
+    window.addEventListener(n, sembunyi, true));
+  document.documentElement.addEventListener('mouseleave', sembunyi);
+})();
+
+// ===== Splash screen (icon di tengah jendela, lalu memudar menampilkan halaman utama) =====
+(() => {
+  const el = $('splash');
+  const DURASI_MIN = 1200; // ms
+  function tutup() {
+    const sisa = Math.max(0, DURASI_MIN - performance.now());
+    setTimeout(() => {
+      animasiUtama();
+      el.classList.add('hilang');
+      setTimeout(() => el.remove(), 350);
+    }, sisa);
+  }
+  if (document.readyState === 'complete') tutup();
+  else window.addEventListener('load', tutup);
+})();
+</script>
+</body>
+</html>
