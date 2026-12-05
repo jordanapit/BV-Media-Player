@@ -12,5 +12,8 @@ contextBridge.exposeInMainWorld('app', {
   tutupJendela: () => ipcRenderer.send('tutup-jendela'),
   ubahMode: (kompak, tinggi) => ipcRenderer.send('ubah-mode', kompak, tinggi),
   pathFile: (file) => webUtils.getPathForFile(file),
-  bacaMetadata: (sumber) => ipcRenderer.invoke('baca-metadata', sumber)
+  bacaMetadata: (sumber) => ipcRenderer.invoke('baca-metadata', sumber),
+  ambilAksen: () => ipcRenderer.invoke('ambil-aksen'),
+  onAksen: (cb) => ipcRenderer.on('aksen', (_e, aksen) => cb(aksen)),
+  ambilVersi: () => ipcRenderer.invoke('ambil-versi')
 });

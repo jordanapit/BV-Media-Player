@@ -32,13 +32,15 @@ It is a great fit for **worship services, church events, seminars, classrooms, m
 - **Playlist**: add songs with **Add** (`Ctrl + Shift + O`), drag them to reorder, double-click to play, and remove them with `Delete` or the right-click menu.
 - **Play Fade In and Stop Fade Out**: start and stop playback with a smooth volume ramp. Set the length of each fade from 0 to 30 seconds in Settings.
 - **Fade out on close**: when you close the app, the sound fades out instead of cutting off.
+- **Fade on pause, stop, and resume**: a short fade makes pausing and resuming sound smooth. You can turn it off in Settings.
+- **Dissolve between songs**: optionally blend one song into the next instead of a hard switch.
 - **Full playback controls**: Previous, Next, Play / Pause, Stop, Back 10 seconds, Forward 10 seconds, Mute, volume, and a seek bar.
 - **Repeat and Shuffle**: Repeat has three states, **Off**, **One**, and **All**.
-- **Full screen video**: press `Ctrl + F` or `Alt + Enter`, or double-click the video. Controls hide by themselves and come back when you move the mouse.
+- **Full screen video**: press `Ctrl + F`, `Alt + Enter`, or `Win + Shift + Enter`, or double-click the video. You can also make videos start in full screen automatically. Controls hide by themselves and come back when you move the mouse.
 - **Compact mode**: hide the playlist and the window shrinks into a slim player. Show the playlist and it grows back smoothly.
 - **Windows media controls**: your keyboard media keys, headset buttons, and the Windows volume flyout work with the player. The song title, artist, album, and cover art are shown there too.
 - **Light and Dark themes**: or follow your Windows setting automatically.
-- **Modern Windows 11 look**: WinUI 3 style controls and a Mica backdrop.
+- **Modern Windows 11 look**: WinUI 3 style controls, a Mica backdrop, and your Windows accent color.
 - **Opens media from Explorer**: the installer can register BV Media Player as an audio and video app, so a double-click or **Open with** just works.
 - **One window at a time**: opening another file while the player is running sends it to the existing window.
 
@@ -48,17 +50,17 @@ Go to the [**Releases**](../../releases/latest) page and download the installer:
 
 | File | Description |
 |---|---|
-| `BV Media Player Setup x.x.x.exe` | **Installer.** Installs for all users into Program Files, with optional file association, and creates Desktop and Start Menu shortcuts. |
+| `BV Media Player Setup x.x.x.exe` | **Installer.** Installs for the current user, with optional file association, and creates Desktop and Start Menu shortcuts. |
 
 The installer walks you through these steps:
 
 1. **License agreement**
-2. **Installation folder** (default: C:\Program Files\BV Media Player)
+2. **Installation folder** (you can change it)
 3. **File associations**: choose whether audio and video files should open with BV Media Player
 4. **Install**
 5. **Finish**: tick **Open BV Media Player** to start the app right away
 
-Windows will ask for administrator permission at the start, because the app is installed for all users.
+The app is installed for your own Windows account, so it does not need administrator rights.
 
 > **Windows SmartScreen warning?** This app is not code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. The full source code is in this repository for you to inspect or build yourself.
 
@@ -103,7 +105,7 @@ The installer registers these file types: `mp3`, `wav`, `flac`, `m4a`, `aac`, `o
 | `Ctrl` + `Shift` + `O` | Add files to the playlist |
 | `Space` | Play / Pause |
 | `Delete` | Remove the selected song from the playlist |
-| `Ctrl` + `F` or `Alt` + `Enter` | Enter or leave full screen |
+| `Ctrl` + `F`, `Alt` + `Enter`, or `Win` + `Shift` + `Enter` | Enter or leave full screen (video only) |
 | `Esc` | Leave full screen, or close an open dialog |
 | Media keys | Play / Pause, Stop, Previous, Next |
 
@@ -122,6 +124,10 @@ Open **Settings** with the gear button.
 | **Volume on startup** | Resets the volume to 100% every time the app opens. |
 | **Play Fade In** | Length of the fade in, from 0 to 30 seconds. |
 | **Stop Fade Out** | Length of the fade out, from 0 to 30 seconds. |
+| **Fade when pausing, stopping, and resuming** | Fades the volume out when you pause or stop, and in when you play from a paused state. |
+| **Dissolve audio when changing songs** | Fades the current song out while the next song fades in. |
+| **Play videos in full screen** | Switches to full screen automatically when a video starts. |
+| **About** | Version, publisher, and developer information. |
 
 Your settings and volume are saved automatically in your user profile.
 
@@ -130,7 +136,7 @@ Your settings and volume are saved automatically in your user profile.
 | | Minimum | Recommended |
 |---|---|---|
 | **Operating system** | Windows 10, 64-bit | Windows 11 |
-| **Permissions** | Administrator rights to install into Program Files | |
+| **Permissions** | Standard user account | |
 
 > The Mica backdrop looks best on Windows 11. On Windows 10 the app works, but some visual effects are not available.
 
@@ -161,7 +167,7 @@ You need **Windows 10/11**, [Node.js](https://nodejs.org) (latest LTS), and [Git
 1. Clone this repository and open a terminal in its folder:
 
    ```
-   git clone https://github.com/jordanapit/BV-Media-Player.git
+   git clone https://github.com/YOUR-USERNAME/BV-Media-Player.git
    cd BV-Media-Player
    ```
 
@@ -226,4 +232,7 @@ Third-party components remain under their own licenses.
 
 ## Credits
 
-Copyright (c) 2026 BV.
+Developed by **JORD Andreas**.
+Published by **BellaVoz Entertainment** ([bellavoz.id](https://www.bellavoz.id/)).
+
+Copyright (c) 2026 BellaVoz Entertainment.

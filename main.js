@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, nativeTheme, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, nativeTheme, ipcMain, systemPreferences } = require('electron');
+const { execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
@@ -35,6 +36,63 @@ function ambilFile(argv) {
       url: pathToFileURL(path.resolve(p)).href,
       valid: EKSTENSI.test(p)
     }));
+}
+
+// ===== Warna accent Windows =====
+// WinUI memakai SystemAccentColorDark1 (tema terang) dan SystemAccentColorLight2 (tema gelap).
+// Windows menyimpan palet accent-nya di registry: 8 warna x 4 byte (Light3, Light2, Light1,
+// Accent, Dark1, Dark2, Dark3, ...). Bila registry tidak terbaca, warna diturunkan dari accent dasar.
+const AKSEN_BAWAAN = { terang: '#0067c0', gelap: '#4cc2ff' };
+
+function rgbKeHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (d === 0) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, s, l];
+}
+
+function hslKeHex(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+    : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return '#' + [r, g, b].map((v) => Math.round((v + m) * 255).toString(16).padStart(2, '0')).join('');
+}
+
+function aksenDariSistem() {
+  try {
+    const hex = systemPreferences.getAccentColor(); // 'rrggbbaa'
+    if (!/^[0-9a-f]{6}/i.test(hex)) return AKSEN_BAWAAN;
+    const [h, s, l] = rgbKeHsl(parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16));
+    return { terang: hslKeHex(h, s, Math.max(0, l - 0.04)), gelap: hslKeHex(h, s, Math.min(0.85, l + 0.23)) };
+  } catch (e) {
+    return AKSEN_BAWAAN;
+  }
+}
+
+function bacaAksen() {
+  return new Promise((resolve) => {
+    const kunci = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Accent';
+    execFile('reg', ['query', kunci, '/v', 'AccentPalette'], { windowsHide: true, timeout: 3000 }, (err, out) => {
+      try {
+        if (err) throw err;
+        const m = /AccentPalette\s+REG_BINARY\s+([0-9A-Fa-f]+)/.exec(out);
+        if (!m || m[1].length < 40) throw new Error('palet accent tidak ditemukan');
+        const warna = (i) => '#' + m[1].slice(i * 8, i * 8 + 6).toLowerCase();
+        resolve({ terang: warna(4), gelap: warna(1) }); // Dark1 dan Light2
+      } catch (e) {
+        resolve(aksenDariSistem());
+      }
+    });
+  });
+}
+
+async function kirimAksen() {
+  const aksen = await bacaAksen();
+  if (jendela && !jendela.isDestroyed()) jendela.webContents.send('aksen', aksen);
 }
 
 let fileAwal = ambilFile(process.argv);
@@ -172,6 +230,8 @@ ipcMain.handle('baca-metadata', async (_e, sumber) => {
     return null;
   }
 });
+ipcMain.handle('ambil-aksen', () => bacaAksen());
+ipcMain.handle('ambil-versi', () => app.getVersion());
 ipcMain.handle('ambil-file-awal', () => {
   rendererSiap = true;
   const daftar = fileAwal;
@@ -192,6 +252,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null); // supaya Alt / Alt+Enter tidak memunculkan menu bawaan
     buatJendela();
+    // Pengguna mengganti warna accent di Windows Settings: kirim warna baru ke jendela
+    systemPreferences.on('accent-color-changed', () => setTimeout(kirimAksen, 300));
   });
 }
 
