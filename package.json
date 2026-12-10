@@ -1,7 +1,7 @@
 {
   "name": "bv-media-player",
   "productName": "BV Media Player",
-  "version": "1.0.0",
+  "version": "1.1.261210",
   "description": "",
   "main": "main.js",
   "scripts": {
@@ -16,6 +16,7 @@
       "preload.js",
       "index.html",
       "metadata.js",
+      "thumbnail.js",
       "app-icon.png"
     ],
     "extraResources": [
@@ -43,6 +44,9 @@
   "author": "",
   "license": "MIT",
   "type": "commonjs",
+  "dependencies": {
+    "koffi": "^3.5.0"
+  },
   "devDependencies": {
     "electron": "^45.6.1",
     "electron-builder": "^26.18.0"

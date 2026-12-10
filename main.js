@@ -1,13 +1,20 @@
-const { app, BrowserWindow, Menu, nativeTheme, ipcMain, systemPreferences } = require('electron');
-const { execFile } = require('child_process');
+const { app, BrowserWindow, Menu, nativeTheme, nativeImage, ipcMain, systemPreferences, globalShortcut, shell, net, screen } = require('electron');
+const { execFile, spawn } = require('child_process');
+const os = require('os');
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL, fileURLToPath } = require('url');
+const { buatThumbnail } = require('./thumbnail.js');
 
 const EKSTENSI = /\.(mp3|wav|flac|m4a|aac|ogg|oga|opus|weba|wma|mka|aif|aiff|mp4|m4v|mov|webm|mkv|ogv|avi|wmv|mpg|mpeg|3gp|flv)$/i;
 
+// Repository GitHub tempat rilis diumumkan (dipakai untuk cek update)
+const REPO_GITHUB = 'jordanapit/BV-Media-Player';
+
 app.setAppUserModelId('com.bv.mediaplayer');
 app.commandLine.appendSwitch('enable-features', 'PlatformHEVCDecoderSupport');
+// Tetap render walau window tertutup aplikasi lain, supaya preview taskbar (frame video) selalu segar
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 let jendela = null;
 let rendererSiap = false;
@@ -95,6 +102,228 @@ async function kirimAksen() {
   if (jendela && !jendela.isDestroyed()) jendela.webContents.send('aksen', aksen);
 }
 
+// ===== Tema Windows (terang / gelap) =====
+// Preview taskbar mengikuti tema sistem Windows, bukan tema yang dipilih di dalam aplikasi,
+// jadi nilainya dibaca langsung dari registry.
+let temaSistem = nativeTheme.shouldUseDarkColors ? 'gelap' : 'terang';
+
+function bacaTemaSistem() {
+  return new Promise((resolve) => {
+    const kunci = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize';
+    execFile('reg', ['query', kunci, '/v', 'SystemUsesLightTheme'], { windowsHide: true, timeout: 3000 }, (err, out) => {
+      const m = /SystemUsesLightTheme\s+REG_DWORD\s+0x([0-9a-f]+)/i.exec(out || '');
+      if (!err && m) resolve(parseInt(m[1], 16) === 0 ? 'gelap' : 'terang');
+      else resolve(nativeTheme.shouldUseDarkColors ? 'gelap' : 'terang');
+    });
+  });
+}
+
+async function perbaruiTemaSistem() {
+  const baru = await bacaTemaSistem();
+  if (baru === temaSistem) return;
+  temaSistem = baru;
+  pasangThumbar();
+  if (jendela && !jendela.isDestroyed()) jendela.webContents.send('tema-sistem', temaSistem);
+}
+
+// ===== Tombol kontrol di preview taskbar =====
+// Ikon digambar sendiri (poligon + anti-aliasing), jadi tidak perlu file gambar tambahan.
+const BENTUK_IKON = {
+  prev: [[[8, 8], [11, 8], [11, 24], [8, 24]], [[24, 8], [24, 24], [12.5, 16]]],
+  next: [[[21, 8], [24, 8], [24, 24], [21, 24]], [[8, 8], [8, 24], [19.5, 16]]],
+  play: [[[11, 7], [11, 25], [25, 16]]],
+  pause: [[[9, 8], [14, 8], [14, 24], [9, 24]], [[18, 8], [23, 8], [23, 24], [18, 24]]],
+  stop: [[[9, 9], [23, 9], [23, 23], [9, 23]]]
+};
+const cacheIkon = new Map();
+
+function dalamPoligon(x, y, poli) {
+  let dalam = false;
+  for (let i = 0, j = poli.length - 1; i < poli.length; j = i++) {
+    const [xi, yi] = poli[i], [xj, yj] = poli[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dalam = !dalam;
+  }
+  return dalam;
+}
+
+function gambarIkon(nama, warna, alpha) {
+  const kunci = nama + warna.join(',') + alpha;
+  if (cacheIkon.has(kunci)) return cacheIkon.get(kunci);
+  const N = 32, SS = 4;
+  const bentuk = BENTUK_IKON[nama];
+  const buf = Buffer.alloc(N * N * 4);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      let kena = 0;
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const px = x + (sx + 0.5) / SS, py = y + (sy + 0.5) / SS;
+          if (bentuk.some((p) => dalamPoligon(px, py, p))) kena++;
+        }
+      }
+      const a = (kena / (SS * SS)) * alpha;
+      const i = (y * N + x) * 4;      // BGRA, premultiplied
+      buf[i] = Math.round(warna[2] * a);
+      buf[i + 1] = Math.round(warna[1] * a);
+      buf[i + 2] = Math.round(warna[0] * a);
+      buf[i + 3] = Math.round(a * 255);
+    }
+  }
+  const img = nativeImage.createFromBitmap(buf, { width: N, height: N });
+  cacheIkon.set(kunci, img);
+  return img;
+}
+
+let statusMedia = { ada: false, main: false };
+
+function kirimAksi(nama) {
+  if (jendela && !jendela.isDestroyed()) jendela.webContents.send('aksi-media', nama);
+}
+
+function pasangThumbar() {
+  if (!jendela || jendela.isDestroyed() || !jendela.isVisible()) return;
+  const warna = temaSistem === 'gelap' ? [255, 255, 255] : [27, 27, 27];
+  const aktif = statusMedia.ada;
+  const ik = (nama) => gambarIkon(nama, warna, aktif ? 1 : 0.4);
+  const flags = aktif ? [] : ['disabled'];
+  try {
+    jendela.setThumbarButtons([
+      { tooltip: 'Previous', icon: ik('prev'), flags, click: () => kirimAksi('prev') },
+      {
+        tooltip: statusMedia.main ? 'Pause' : 'Play',
+        icon: ik(statusMedia.main ? 'pause' : 'play'), flags, click: () => kirimAksi('playpause')
+      },
+      { tooltip: 'Stop', icon: ik('stop'), flags, click: () => kirimAksi('stop') },
+      { tooltip: 'Next', icon: ik('next'), flags, click: () => kirimAksi('next') }
+    ]);
+  } catch (e) {
+    console.error('[thumbar]', e);
+  }
+}
+
+// ===== Preview taskbar (gambar video / album art) =====
+let thumbnail = null;
+
+// ===== Cek update lewat GitHub Releases =====
+// Membandingkan angka per segmen: 1.1.261210 > 1.1.261001 > 1.0.9
+function bandingkanVersi(a, b) {
+  const pecah = (v) => String(v).trim().replace(/^v/i, '').split(/[-+]/)[0].split('.').map((n) => parseInt(n, 10) || 0);
+  const x = pecah(a), y = pecah(b);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] || 0) - (y[i] || 0);
+    if (d !== 0) return d > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+let pathInstallerUpdate = null;
+let installSaatTutup = false;
+
+async function cekUpdate() {
+  const sekarang = app.getVersion();
+  const batas = new AbortController();
+  const timer = setTimeout(() => batas.abort(), 10000);
+  try {
+    const res = await net.fetch(`https://api.github.com/repos/${REPO_GITHUB}/releases/latest`, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'BV-Media-Player/' + sekarang
+      },
+      signal: batas.signal
+    });
+    if (res.status === 404) return { status: 'gagal', alasan: 'No release has been published on GitHub yet.', sekarang };
+    if (!res.ok) return { status: 'gagal', alasan: 'GitHub returned an error (' + res.status + ').', sekarang };
+    const rilis = await res.json();
+    const tag = String(rilis.tag_name || '');
+    if (!tag) return { status: 'gagal', alasan: 'The latest release has no version tag.', sekarang };
+    const versi = tag.replace(/^v/i, '');
+    if (bandingkanVersi(versi, sekarang) > 0) {
+      // Cari asset installer .exe
+      const assetExe = (rilis.assets || []).find((a) => /\.exe$/i.test(a.name));
+      return {
+        status: 'ada',
+        versi,
+        sekarang,
+        url: String(rilis.html_url || `https://github.com/${REPO_GITHUB}/releases/latest`),
+        downloadUrl: assetExe ? assetExe.browser_download_url : null,
+        namaFile: assetExe ? assetExe.name : `BV-Media-Player-Setup-${versi}.exe`
+      };
+    }
+    return { status: 'terbaru', versi, sekarang };
+  } catch (e) {
+    return { status: 'gagal', alasan: 'Could not reach GitHub. Check your internet connection.', sekarang };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Download installer di background sambil mengirim progress ke renderer
+ipcMain.handle('unduh-update', async (_e, { downloadUrl, namaFile }) => {
+  if (!downloadUrl) return { ok: false, alasan: 'Installer .exe tidak ditemukan di rilis ini.' };
+  try {
+    const res = await net.fetch(downloadUrl, {
+      headers: { 'User-Agent': 'BV-Media-Player/' + app.getVersion() }
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+
+    const total = parseInt(res.headers.get('content-length') || '0', 10);
+    const tujuan = path.join(os.tmpdir(), namaFile);
+    const streamTulis = fs.createWriteStream(tujuan);
+    const reader = res.body.getReader();
+
+    let diterima = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      streamTulis.write(Buffer.from(value));
+      diterima += value.length;
+      if (total > 0 && jendela && !jendela.isDestroyed()) {
+        jendela.webContents.send('progress-update', Math.round((diterima / total) * 100));
+      }
+    }
+    await new Promise((r, rej) => { streamTulis.end(r); streamTulis.on('error', rej); });
+    pathInstallerUpdate = tujuan;
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, alasan: err.message };
+  }
+});
+
+// Jalankan installer secara silent (/S)
+function jalankanInstaller() {
+  if (!pathInstallerUpdate || !fs.existsSync(pathInstallerUpdate)) return;
+  spawn(pathInstallerUpdate, ['/S'], { detached: true, stdio: 'ignore' }).unref();
+  pathInstallerUpdate = null;
+}
+
+ipcMain.on('restart-untuk-update', () => {
+  installSaatTutup = false;
+  jalankanInstaller();
+  selesaiTutup();
+});
+
+ipcMain.on('update-nanti', () => {
+  installSaatTutup = true;
+});
+
+// ===== Pintasan Win + Shift + Enter (fullscreen) =====
+let pintasanFsAktif = false;
+function pasangPintasanFs() {
+  if (pintasanFsAktif) return;
+  try {
+    pintasanFsAktif = globalShortcut.register('Super+Shift+Enter', () => {
+      if (jendela && !jendela.isDestroyed()) jendela.webContents.send('toggle-fullscreen');
+    });
+  } catch (e) {
+    console.error('[pintasan]', e);
+  }
+}
+function lepasPintasanFs() {
+  if (!pintasanFsAktif) return;
+  try { globalShortcut.unregister('Super+Shift+Enter'); } catch (e) { /* abaikan */ }
+  pintasanFsAktif = false;
+}
+
 let fileAwal = ambilFile(process.argv);
 
 function kirimFile(daftar) {
@@ -151,10 +380,11 @@ function terapkanUkuran() {
 
 function buatJendela() {
   jendela = new BrowserWindow({
-    width: 900,
+    width: 1100,
     height: 740,
     minWidth: 760,
     minHeight: 600,
+    show: false,
     icon: path.join(__dirname, 'app-icon.png'),
     backgroundMaterial: 'mica',
     backgroundColor: '#00000000',
@@ -168,12 +398,21 @@ function buatJendela() {
       backgroundThrottling: false
     }
   });
+
+// Tampilkan jendela tepat saat frame pertama (splash screen) siap digambar
+  jendela.once('ready-to-show', () => {
+    jendela.show();
+    setTimeout(pasangThumbar, 300);
+    setTimeout(pasangThumbar, 1000);
+  });
+
   jendela.on('page-title-updated', (e) => e.preventDefault());
 
   nativeTheme.on('updated', () => {
     if (jendela && !jendela.isDestroyed()) {
       jendela.setTitleBarOverlay({ color: '#00000000', symbolColor: warnaSimbol(), height: 40 });
     }
+    setTimeout(perbaruiTemaSistem, 300);
   });
 
   jendela.on('enter-full-screen', () => jendela.webContents.send('fullscreen', true));
@@ -182,6 +421,12 @@ function buatJendela() {
     terapkanUkuran();
   });
   jendela.on('unmaximize', terapkanUkuran);
+
+  // Win + Shift + Enter = fullscreen. Kombinasi tombol Windows sering tidak sampai ke halaman web,
+  // jadi didaftarkan sebagai hotkey hanya selama jendela ini aktif.
+  jendela.on('focus', pasangPintasanFs);
+  jendela.on('blur', lepasPintasanFs);
+  jendela.on('closed', lepasPintasanFs);
 
   jendela.on('close', (e) => {
     if (izinTutup) return;
@@ -194,6 +439,13 @@ function buatJendela() {
   });
 
   jendela.loadFile('index.html');
+  thumbnail = buatThumbnail(jendela, {
+    ikon: path.join(__dirname, 'app-icon.png'),
+    tema: () => temaSistem
+  });
+  jendela.on('closed', () => { if (thumbnail) thumbnail.hancurkan(); });
+  pasangThumbar();
+  bacaTemaSistem().then((t) => { temaSistem = t; pasangThumbar(); });
 }
 
 ipcMain.on('set-theme', (_e, tema) => {
@@ -209,6 +461,55 @@ ipcMain.on('ubah-mode', (_e, kompak, tinggi) => {
   kompakDiminta = !!kompak;
   tinggiKompak = Math.max(120, Math.min(600, Math.round(tinggi)));
   terapkanUkuran();
+});
+ipcMain.on('sesuaikan-video', (_e, vw, vh, extraW, extraH) => {
+  if (!jendela || jendela.isDestroyed() || jendela.isFullScreen() || jendela.isMaximized()) return;
+  if (!vw || !vh) return;
+
+  // Hentikan animasi morph bila sedang jalan
+  clearInterval(idAnimasi);
+  idAnimasi = null;
+  kompakAktif = false;
+  kompakDiminta = false;
+
+  const area = screen.getDisplayMatching(jendela.getBounds()).workArea;
+  const b = jendela.getBounds();
+  const cb = jendela.getContentBounds();
+  const dw = b.width - cb.width;
+  const dh = b.height - cb.height;
+
+  // Batas maksimal agar jendela tidak pernah melebihi 90% layar
+  const maxVidW = Math.max(300, Math.floor(area.width * 0.9) - dw - extraW);
+  const maxVidH = Math.max(200, Math.floor(area.height * 0.9) - dh - extraH);
+
+  const rasio = vw / vh;
+  let vidW = vw;
+  let vidH = vh;
+
+  // Kalau video terlalu kecil, perbesar proporsional minimal selebar batas minimum jendela (760)
+  if (vidW + extraW < 760) {
+    vidW = 760 - extraW;
+    vidH = vidW / rasio;
+  }
+
+  // Kalau video terlalu besar, perkecil proporsional supaya muat di layar
+  const skala = Math.min(1, maxVidW / vidW, maxVidH / vidH);
+  vidW = Math.round(vidW * skala);
+  vidH = Math.round(vidH * skala);
+
+  const targetW = Math.max(760, vidW + extraW) + dw;
+  const targetH = Math.max(300, vidH + extraH) + dh;
+
+  // Jaga agar jendela tetap di tengah posisi sebelumnya dan tidak keluar dari layar
+  let x = Math.round(b.x + (b.width - targetW) / 2);
+  let y = Math.round(b.y + (b.height - targetH) / 2);
+  x = Math.max(area.x, Math.min(area.x + area.width - targetW, x));
+  y = Math.max(area.y, Math.min(area.y + area.height - targetH, y));
+
+  jendela.setMinimumSize(760, Math.min(600, targetH));
+  jendela.setMaximumSize(10000, 10000);
+  jendela.setBounds({ x, y, width: targetW, height: targetH });
+  tinggiNormal = targetH - dh;
 });
 
 // Baca tag file (judul, artis, album, cover bawaan) untuk Windows Media Control
@@ -231,12 +532,58 @@ ipcMain.handle('baca-metadata', async (_e, sumber) => {
   }
 });
 ipcMain.handle('ambil-aksen', () => bacaAksen());
+ipcMain.handle('ambil-tema-sistem', () => temaSistem);
+ipcMain.on('status-media', (_e, st) => {
+  if (!st || typeof st !== 'object') return;
+  const baru = { ada: !!st.ada, main: !!st.main };
+  if (baru.ada === statusMedia.ada && baru.main === statusMedia.main) return;
+  statusMedia = baru;
+  pasangThumbar();
+});
+ipcMain.on('mode-thumb', (_e, m) => { if (thumbnail) thumbnail.setMode(m); });
+ipcMain.on('thumb-musik', (_e, data) => { if (thumbnail && data) thumbnail.setGambarMusik(data); });
+ipcMain.handle('cek-update', () => cekUpdate());
+ipcMain.on('buka-halaman-update', (_e, url) => {
+  // hanya halaman milik repository ini yang boleh dibuka
+  if (typeof url === 'string' && url.startsWith(`https://github.com/${REPO_GITHUB}/`)) shell.openExternal(url);
+});
 ipcMain.handle('ambil-versi', () => app.getVersion());
 ipcMain.handle('ambil-file-awal', () => {
   rendererSiap = true;
   const daftar = fileAwal;
   fileAwal = [];
   return daftar;
+});
+
+ipcMain.handle('simpan-capture', async (_e, { buffer, namaFile, sumberVideo }) => {
+  try {
+    let folder = app.getPath('pictures');
+    if (sumberVideo) {
+      const lokasi = sumberVideo.startsWith('file:') ? fileURLToPath(sumberVideo) : sumberVideo;
+      const dir = path.dirname(lokasi);
+      if (fs.existsSync(dir)) folder = dir;
+    }
+    // Jangan pernah menimpa file yang sudah ada: bila namanya terpakai, tambahkan " (2)", " (3)", dst.
+    // Flag 'wx' membuat penulisan gagal (EEXIST) kalau file sudah ada, jadi aman juga bila dua capture
+    // berjalan hampir bersamaan.
+    const aman = path.basename(String(namaFile));
+    const ekstensi = path.extname(aman);
+    const dasar = aman.slice(0, aman.length - ekstensi.length);
+    const data = Buffer.from(buffer);
+    for (let i = 1; i <= 9999; i++) {
+      const nama = i === 1 ? aman : `${dasar} (${i})${ekstensi}`;
+      const tujuan = path.join(folder, nama);
+      try {
+        await fs.promises.writeFile(tujuan, data, { flag: 'wx' });
+        return { ok: true, path: tujuan, nama };
+      } catch (err) {
+        if (err.code !== 'EEXIST') throw err;
+      }
+    }
+    throw new Error('Too many captures with the same name.');
+  } catch (err) {
+    return { ok: false, alasan: err.message };
+  }
 });
 
 if (!app.requestSingleInstanceLock()) {
@@ -257,4 +604,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 }
 
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+  if (installSaatTutup) jalankanInstaller();
+});
 app.on('window-all-closed', () => app.quit());

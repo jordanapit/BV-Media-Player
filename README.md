@@ -39,6 +39,9 @@ It is a great fit for **worship services, church events, seminars, classrooms, m
 - **Full screen video**: press `Ctrl + F`, `Alt + Enter`, or `Win + Shift + Enter`, or double-click the video. You can also make videos start in full screen automatically. Controls hide by themselves and come back when you move the mouse.
 - **Compact mode**: hide the playlist and the window shrinks into a slim player. Show the playlist and it grows back smoothly.
 - **Windows media controls**: your keyboard media keys, headset buttons, and the Windows volume flyout work with the player. The song title, artist, album, and cover art are shown there too.
+- **Taskbar preview controls**: hover the taskbar icon to get Previous, Play / Pause, Stop, and Next buttons right in the preview.
+- **Clean taskbar preview**: while a video plays, the taskbar preview shows only the video, without the window around it. It updates up to 60 times per second while you are looking at the preview (about once a second otherwise, to save CPU), and it stays live even when the window is minimized. While music plays, it shows only the album art, or a Fluent-style music note tile when the file has no artwork (it follows the Windows light or dark theme). With nothing loaded, it shows the whole window.
+- **Update check**: the app looks for a newer version on GitHub when it starts (at most once a day) and shows a small notice with a **Download** button. You can also check by hand in **Settings > Updates**, or turn the automatic check off.
 - **Light and Dark themes**: or follow your Windows setting automatically.
 - **Modern Windows 11 look**: WinUI 3 style controls, a Mica backdrop, and your Windows accent color.
 - **Opens media from Explorer**: the installer can register BV Media Player as an audio and video app, so a double-click or **Open with** just works.
@@ -107,6 +110,7 @@ The installer registers these file types: `mp3`, `wav`, `flac`, `m4a`, `aac`, `o
 | `Delete` | Remove the selected song from the playlist |
 | `Ctrl` + `F`, `Alt` + `Enter`, or `Win` + `Shift` + `Enter` | Enter or leave full screen (video only) |
 | `Esc` | Leave full screen, or close an open dialog |
+| `Ctrl` + `Shift` + `U` | Preview the update notice (a simulation, nothing is downloaded) |
 | Media keys | Play / Pause, Stop, Previous, Next |
 
 ### Drag and drop
@@ -127,6 +131,8 @@ Open **Settings** with the gear button.
 | **Fade when pausing, stopping, and resuming** | Fades the volume out when you pause or stop, and in when you play from a paused state. |
 | **Dissolve audio when changing songs** | Fades the current song out while the next song fades in. |
 | **Play videos in full screen** | Switches to full screen automatically when a video starts. |
+| **Check for updates automatically** | Looks for a new version on GitHub when the app starts, at most once a day. |
+| **Software update** | Checks for a new version right now. When one is found, the button becomes **Download** and opens the release page. |
 | **About** | Version, publisher, and developer information. |
 
 Your settings and volume are saved automatically in your user profile.
@@ -167,7 +173,7 @@ You need **Windows 10/11**, [Node.js](https://nodejs.org) (latest LTS), and [Git
 1. Clone this repository and open a terminal in its folder:
 
    ```
-   git clone https://github.com/YOUR-USERNAME/BV-Media-Player.git
+   git clone https://github.com/jordanapit/BV-Media-Player.git
    cd BV-Media-Player
    ```
 
@@ -199,6 +205,17 @@ The installer is created by [electron-builder](https://www.electron.build) (NSIS
 
 > The `dist` and `node_modules` folders are not committed to Git (see `.gitignore`). Share installers through the **Releases** page on GitHub.
 
+### Publish a new version
+
+The update check reads the **latest release** of this repository on GitHub and compares its tag with the `version` in `package.json`.
+
+1. Change `version` in `package.json` (for example `1.1.261210`), then run `npm install` once so `package-lock.json` follows.
+2. Run `npm run dist` to build the installer.
+3. Commit and push, then create a GitHub **Release** whose tag is the same version with a leading `v` (for example `v1.1.261210`).
+4. Attach the installer `.exe` from the `dist` folder to the release and publish it (not as a draft or pre-release, because those are ignored).
+
+Versions are compared number by number, so `1.1.261210` is newer than `1.1.261001`, and `1.2.0` is newer than both.
+
 ## Project structure
 
 | File | Purpose |
@@ -207,6 +224,7 @@ The installer is created by [electron-builder](https://www.electron.build) (NSIS
 | `preload.js` | Safe bridge between the main process and the interface |
 | `index.html` | The whole interface: player, playlist, settings |
 | `metadata.js` | Reads song tags (title, artist, album, cover art) for Windows media controls |
+| `thumbnail.js` | Draws the taskbar preview (video frame or album art) through the Windows DWM API, using the `koffi` package. Video frames are captured faster while the preview is open (`FPS_PREVIEW`, default 60) |
 | `package.json` | Project settings and installer build settings |
 | `app-icon.png` | Application icon |
 | `build/installer.nsh` | Extra NSIS installer script: file association page and registry entries |

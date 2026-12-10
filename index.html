@@ -179,8 +179,16 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 #isiSet { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 36px 36px; }
 .grupSet { font-size: 14px; font-weight: 600; margin: 24px 0 8px 2px; }
 .grupSet:first-child { margin-top: 4px; }
-.kartuSet.kartuAbout { justify-content: flex-start; gap: 16px; }
-.kartuAbout img { width: 48px; height: 48px; flex: none; -webkit-user-drag: none; }
+/* Dua kolom: pengaturan di kiri, About di kanan */
+#isiSet { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 56px; align-items: start; }
+#aboutSet { position: sticky; top: 0; user-select: text; }
+#aboutSet img { display: block; width: 48px; height: 48px; margin: 0 0 12px 2px; -webkit-user-drag: none; }
+#aboutSet .judulSet, #aboutSet .ketSet { margin-left: 2px; }
+#aboutSet .ketSet { margin-top: 4px; }
+@media (max-width: 760px) {
+  #isiSet { grid-template-columns: minmax(0, 1fr); }
+  #aboutSet { position: static; }
+}
 .kartuSet {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 16px; margin-bottom: 4px;
@@ -293,11 +301,11 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 /* Area video (kiri) */
 #panelVideo {
   position: relative; flex: 0 0 0px; min-width: 0; margin: 10px 0 0 0; overflow: hidden;
-  background: #000; border-radius: 8px; opacity: 0;
+  background: #000; border-radius: 8px; clip-path: inset(0 round 8px); opacity: 0;
   transition: flex .4s cubic-bezier(.1, .9, .2, 1), margin .4s cubic-bezier(.1, .9, .2, 1), opacity .3s;
 }
 #tengah.video #panelVideo { flex: 1 1 0px; margin-left: 12px; margin-right: 12px; opacity: 1; }
-#audio, #audio2 { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; }
+#audio, #audio2 { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: inherit; }
 #audio.pasif, #audio2.pasif { visibility: hidden; }
 
 /* Pane playlist (kanan): Open, Add, dan daftar lagu */
@@ -325,7 +333,7 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 
 body.fs #panelKanan { display: none; }
 body.fs #tengah #panelVideo {
-  position: fixed; inset: 0; z-index: 40; margin: 0; border-radius: 0;
+  position: fixed; inset: 0; z-index: 40; margin: 0; border-radius: 0; clip-path: none;
   flex: none; opacity: 1; transition: none;
 }
 /* Kontrol melayang dengan blur di belakangnya */
@@ -420,6 +428,53 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
   from { opacity: 0; transform: translateY(60px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+/* ===== Pemberitahuan update ===== */
+#toastUpdate {
+  position: fixed; top: 48px; right: 16px; z-index: 35; max-width: 440px;
+  display: flex; align-items: center; gap: 8px; padding: 12px 8px 12px 16px;
+  background: var(--solid); border: 1px solid var(--garis); border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0,0,0,.28);
+  animation: masukToast .35s cubic-bezier(.1, .9, .2, 1) both;
+}
+#toastUpdate > div { flex: 1; min-width: 0; margin-right: 8px; }
+body.fs #toastUpdate { display: none !important; }
+@keyframes masukToast { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+#toastUpdate.keluar {
+  animation: keluarToast .25s cubic-bezier(.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+@keyframes keluarToast {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: translateY(-12px); }
+}
+#toastProgressBar {
+  height: 3px; width: 100%; margin-top: 6px;
+  background: var(--garis); border-radius: 2px; overflow: hidden;
+}
+#toastProgressIsi {
+  height: 100%; width: 0%; background: var(--aksen);
+  transition: width .15s linear;
+}
+#toastCapture {
+  position: fixed; top: 48px; left: 50%; z-index: 70;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  background: var(--solid); border: 1px solid var(--garis); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.28);
+  font-size: 13px; white-space: nowrap;
+  animation: masukCapture .25s cubic-bezier(.1, .9, .2, 1) both;
+}
+#toastCapture.keluar {
+  animation: keluarCapture .25s cubic-bezier(.4, 0, 1, 1) forwards;
+}
+@keyframes masukCapture {
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  to   { opacity: 1; transform: translate(-50%, 0); }
+}
+@keyframes keluarCapture {
+  from { opacity: 1; transform: translate(-50%, 0); }
+  to   { opacity: 0; transform: translate(-50%, -12px); }
+}
 </style>
 </head>
 <body>
@@ -457,11 +512,12 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
 
   <div class="baris-kontrol">
     <button id="btnPrev" class="ikon" title="Previous">&#xE892;</button>
-    <button id="btnMundur" class="teks10" title="Back 10 seconds">↺ 10</button>
+    <button id="btnMundur" class="ikon" title="Back 10 seconds"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5A5.5 5.5 0 1 1 4.2 11.8"/><path d="M3.5 2.5v4h4"/></svg></button>
     <button id="btnPlay" class="ikon utama" title="Play / Pause (Space)">&#xE768;</button>
     <button id="btnStop" class="ikon" title="Stop">&#xE71A;</button>
-    <button id="btnMaju" class="teks10" title="Forward 10 seconds">10 ↻</button>
+    <button id="btnMaju" class="ikon" title="Forward 10 seconds"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 6.5A5.5 5.5 0 1 0 11.8 11.8"/><path d="M12.5 2.5v4h-4"/></svg></button>
     <button id="btnNext" class="ikon" title="Next">&#xE893;</button>
+    <button id="btnCapture" class="ikon" title="Capture frame" hidden>&#xE722;</button>
     <span class="spacer"></span>
     <button id="btnMute" class="ikon" title="Mute">&#xE767;</button>
     <input type="range" id="volume" min="0" max="100" value="100" style="width:120px">
@@ -490,6 +546,7 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
     <h1>Settings</h1>
   </div>
   <div id="isiSet">
+    <div id="kolomSet">
     <div class="grupSet">Appearance</div>
     <div class="kartuSet">
       <div>
@@ -546,17 +603,43 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
       </div>
       <label class="saklar"><input type="checkbox" id="setAutoFs"><span class="geser"></span></label>
     </div>
-    <div class="grupSet">About</div>
-    <div class="kartuSet kartuAbout">
-      <img src="app-icon.png" alt="">
+    <div class="kartuSet">
       <div>
+        <div class="judulSet">Capture frame format</div>
+        <div class="ketSet">Image format used when capturing a video frame</div>
+      </div>
+      <div class="kotakAngka">
+        <div class="kombo">
+          <button id="setCaptureFmt" class="komboBtn"><span id="setCaptureFmtLabel">PNG</span><span class="ik">&#xE70D;</span></button>
+          <div id="setCaptureFmtList" class="komboList" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div class="grupSet">Updates</div>
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet">Check for updates automatically</div>
+        <div class="ketSet">Look for a new version on GitHub when the app starts (at most once a day)</div>
+      </div>
+      <label class="saklar"><input type="checkbox" id="setCekUpdate"><span class="geser"></span></label>
+    </div>
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet">Software update</div>
+        <div class="ketSet" id="updStatus">Check whether a newer version is available on GitHub</div>
+      </div>
+      <button id="btnCekUpdate">Check for updates</button>
+    </div>
+    </div>
+    <aside id="aboutSet">
+      <div class="grupSet">About</div>
+      <img src="app-icon.png" alt="">
         <div class="judulSet">BV Media Player</div>
         <div class="ketSet" id="aboutVersi">Version</div>
         <div class="ketSet">Published by BellaVoz Entertainment (bellavoz.id)</div>
         <div class="ketSet">Developed by JORD Andreas</div>
         <div class="ketSet">&copy; 2026 BellaVoz Entertainment. Released under the MIT License.</div>
-      </div>
-    </div>
+    </aside>
   </div>
 </div>
 
@@ -566,6 +649,18 @@ body.fs #btnSettings, body.fs #btnPlaylist { display: none; }
     <div class="cd-bawah"><button id="cdTutup" class="utama">Close</button></div>
   </div>
 </div>
+<div id="toastUpdate" hidden>
+  <div>
+    <div class="judulSet" id="toastJudul"></div>
+    <div class="ketSet" id="toastKet">A newer version is available on GitHub</div>
+    <div id="toastProgressBar" hidden><div id="toastProgressIsi"></div></div>
+  </div>
+  <button id="toastUnduh" class="utama">Download</button>
+  <button id="toastRestart" class="utama" hidden>Restart App</button>
+  <button id="toastLater" hidden>Later</button>
+  <button id="toastTutup" class="ikon" title="Dismiss">&#xE711;</button>
+</div>
+<div id="toastCapture" hidden></div>
 <div id="tip" role="tooltip"></div>
 <input type="file" id="pilihFile" accept="audio/*,video/*,.mkv,.avi,.wmv,.wma,.mka,.flac,.opus" multiple hidden>
 <script>
@@ -614,8 +709,10 @@ const splashSelesai = new Promise((r) => { selesaikanSplash = r; });
 const pengaturan = {
   resetVolume: true, fadeIn: 2, fadeOut: 2, tema: 'system',
   fadeJeda: true,        // fade saat pause / stop / play dari kondisi jeda
+  captureFormat: 'jpg',  // 'png' atau 'jpg'
   disolve: false,        // dissolve saat ganti lagu
-  autoFullscreen: false  // video langsung fullscreen
+  autoFullscreen: false, // video langsung fullscreen
+  cekUpdate: true        // cek versi baru di GitHub saat aplikasi dibuka
 };
 try {
   Object.assign(pengaturan, JSON.parse(localStorage.getItem('pengaturan') || '{}'));
@@ -663,6 +760,33 @@ async function muatMetadata(lagu) {
   }
   lagu.meta = hasil;
   return hasil;
+}
+
+function judulLagu(lagu) {
+  return (lagu && lagu.meta && lagu.meta.title) || (lagu ? lagu.nama : '');
+}
+
+function teksDaftar(lagu) {
+  const t = judulLagu(lagu);
+  const a = lagu && lagu.meta && lagu.meta.artist;
+  return a ? `${t} - ${a}` : t;
+}
+
+function muatMetaBackground(daftar) {
+  daftar.forEach((lagu) => {
+    if (lagu.meta !== undefined) return;
+    muatMetadata(lagu).then((m) => {
+      if (!m) return;
+      const idx = daftarLagu.indexOf(lagu);
+      if (idx >= 0 && daftarEl.children[idx]) {
+        daftarEl.children[idx].textContent = teksDaftar(lagu);
+      }
+      if (idx === indeksMain) {
+        judul.textContent = judulLagu(lagu);
+        kirimKeWindows(lagu.nama, m);
+      }
+    });
+  });
 }
 
 function mainkan() { audio.play().catch(() => {}); }
@@ -815,7 +939,7 @@ function gambarDaftar() {
   daftarEl.innerHTML = '';
   daftarLagu.forEach((lagu, i) => {
     const baris = document.createElement('div');
-    baris.textContent = lagu.nama;
+    baris.textContent = teksDaftar(lagu);
     baris.draggable = true;
     baris.onclick = () => { terpilih = i; perbaruiTanda(); };
     baris.ondblclick = () => putarIndeks(i);
@@ -868,12 +992,10 @@ function putarIndeks(i, catatRiwayat = true) {
   sudahMain.add(i);
   const lagu = daftarLagu[i];
   audio.src = lagu.url;
-  judul.textContent = lagu.nama;
+  judul.textContent = judulLagu(lagu);
   kirimKeWindows(lagu.nama, lagu.meta);
   if (lagu.meta === undefined) {
-    muatMetadata(lagu).then((m) => {
-      if (m && daftarLagu[indeksMain] === lagu) kirimKeWindows(lagu.nama, m);
-    });
+    muatMetaBackground([lagu]);
   }
   mainkan();
   if (disolve) jalankanFade(0, 1, DURASI_DISOLVE);
@@ -925,13 +1047,17 @@ function tambahFile(daftarFile) {
     if (daftarFile.length > 0) tampilPesan();
     return;
   }
+  const baru = [];
   files.forEach((f) => {
     let sumber = '';
     try { if (window.app && window.app.pathFile) sumber = window.app.pathFile(f); } catch (e) {}
-    daftarLagu.push({ nama: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), sumber });
+    const lagu = { nama: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), sumber };
+    daftarLagu.push(lagu);
+    baru.push(lagu);
   });
   if (terpilih < 0) terpilih = 0;
   gambarDaftar();
+  muatMetaBackground(baru);
 }
 
 function bukaFile(daftarFile) {
@@ -1050,9 +1176,11 @@ $('menuHapus').onclick = hapusTerpilih;
 // ===== Settings =====
 $('btnSettings').onclick = () => {
   $('setResetVolume').checked = pengaturan.resetVolume;
+  $('setCaptureFmtLabel').textContent = labelFmt(pengaturan.captureFormat);
   $('setFadeJeda').checked = pengaturan.fadeJeda;
   $('setDisolve').checked = pengaturan.disolve;
   $('setAutoFs').checked = pengaturan.autoFullscreen;
+  $('setCekUpdate').checked = pengaturan.cekUpdate;
   $('setFadeIn').value = pengaturan.fadeIn;
   $('setFadeOut').value = pengaturan.fadeOut;
   $('setTemaLabel').textContent = labelTema(pengaturan.tema);
@@ -1066,6 +1194,7 @@ $('btnTutupSettings').onclick = () => {
   $('titlebar').classList.remove('back');
   animasiUtama();
   sesuaikanJendela();
+  tutupFmtKombo();
 };
 
 // Animasi masuk halaman utama (dipanggil lagi saat keluar dari Settings)
@@ -1096,7 +1225,8 @@ function bukaKombo() {
     komboList.appendChild(item);
   });
   // item terpilih sejajar dengan tombol, seperti ComboBox WinUI 3
-  komboList.style.top = -(5 + idx * 34) + 'px';
+  const ruangAtas = $('setTema').getBoundingClientRect().top - $('isiSet').getBoundingClientRect().top - 8;
+  komboList.style.top = -Math.min(5 + idx * 34, Math.max(0, ruangAtas)) + 'px';
   komboList.hidden = false;
 }
 function pilihTema(v) {
@@ -1107,7 +1237,7 @@ function pilihTema(v) {
   if (window.app) window.app.setTheme(v);
 }
 $('setTema').onclick = () => { if (komboList.hidden) bukaKombo(); else tutupKombo(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') tutupKombo(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { tutupKombo(); tutupFmtKombo(); } });
 
 // Tombol naik/turun NumberBox
 document.querySelectorAll('.nbBtn').forEach((b) => {
@@ -1132,6 +1262,10 @@ $('setDisolve').onchange = (e) => {
 };
 $('setAutoFs').onchange = (e) => {
   pengaturan.autoFullscreen = e.target.checked;
+  simpanPengaturan();
+};
+$('setCekUpdate').onchange = (e) => {
+  pengaturan.cekUpdate = e.target.checked;
   simpanPengaturan();
 };
 $('setFadeIn').onchange = (e) => {
@@ -1167,6 +1301,12 @@ audio.onloadedmetadata = () => {
   const video = audio.videoWidth > 0;
   const tadiKompak = kompakSekarang;
   aturModeVideo(video);
+  // Sesuaikan ukuran jendela dengan rasio video agar tidak ada area hitam
+  if (video && !pengaturan.autoFullscreen && window.app && window.app.sesuaikanVideo) {
+    const extraW = 24 + (tengah.classList.contains('tutup') ? 0 : 340);
+    const extraH = $('titlebar').offsetHeight + $('kontrol').offsetHeight + 34;
+    window.app.sesuaikanVideo(audio.videoWidth, audio.videoHeight, extraW, extraH);
+  }
   // video langsung fullscreen (bila menyala di Settings); tunggu jendela selesai membesar dari mode kompak
   if (video && pengaturan.autoFullscreen) {
     setTimeout(() => {
@@ -1185,7 +1325,14 @@ audio.onpause = () => { btnPlay.textContent = '\uE768'; };
 audio.onended = () => {
   if (repeat === 'on') { audio.currentTime = 0; mainkan(); return; }
   const i = cariBerikut(true);
-  if (i >= 0) putarIndeks(i);
+  if (i >= 0) { putarIndeks(i); return; }
+  // Tidak ada lagi yang diputar: kembali ke posisi stop (awal), bukan menggantung di detik terakhir.
+  // Dengan begitu Play berikutnya mulai dari awal tanpa fade in.
+  batalkanFade();
+  audio.currentTime = 0;
+  seekbar.value = 0;
+  waktu.textContent = format(0) + ' / ' + format(audio.duration);
+  btnPlay.textContent = '\uE768';
 };
 // Handler di atas dipasang di kedua elemen pemutar; hanya elemen aktif yang boleh bereaksi
 ['ontimeupdate', 'onloadedmetadata', 'onerror', 'onplay', 'onpause', 'onended'].forEach((k) => {
@@ -1229,7 +1376,7 @@ document.addEventListener('click', (e) => {
   const tombol = e.target.closest('button');
   if (tombol) tombol.blur();
   menuKlik.hidden = true;
-  if (!e.target.closest('.kombo')) tutupKombo();
+  if (!e.target.closest('.kombo')) { tutupKombo(); tutupFmtKombo(); }
 });
 document.addEventListener('keydown', (e) => {
   const mengetik = e.target.tagName === 'INPUT' && e.target.type !== 'range';
@@ -1241,6 +1388,12 @@ document.addEventListener('keydown', (e) => {
     btnPlay.click();
   } else if (e.key === 'Delete' && !mengetik) {
     hapusTerpilih();
+  } else if (e.key === 'ArrowLeft' && !mengetik) {
+    e.preventDefault();
+    $('btnMundur').click();
+  } else if (e.key === 'ArrowRight' && !mengetik) {
+    e.preventDefault();
+    $('btnMaju').click();
   }
 });
 
@@ -1306,6 +1459,8 @@ function playCepat() {
   if (!audio.paused) return;
   if (indeksMain === -1) { mulaiMain(); return; }
   batalkanFade();
+  // Posisi sudah di ujung (selesai diputar atau seekbar digeser ke akhir): mulai dari awal tanpa fade in
+  if (audio.ended || (isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.05)) audio.currentTime = 0;
   if (pengaturan.fadeJeda && audio.currentTime > 0.05) {
     faktorFade = 0;
     terapkanVolume();
@@ -1374,6 +1529,303 @@ aksiMedia('seekbackward', (d) => { audio.currentTime = Math.max(0, audio.current
 aksiMedia('seekforward', (d) => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + ((d && d.seekOffset) || 10)); });
 aksiMedia('seekto', (d) => { if (d && isFinite(d.seekTime)) audio.currentTime = d.seekTime; });
 
+// ===== Tema Windows (dipakai kotak "tanpa artwork" di preview taskbar) =====
+let temaSis = 'terang';
+function terapkanTemaSis(t) { temaSis = t === 'gelap' ? 'gelap' : 'terang'; }
+if (window.app) {
+  window.app.ambilTemaSistem().then(terapkanTemaSis);
+  window.app.onTemaSistem(terapkanTemaSis);
+}
+
+// ===== Taskbar: tombol kontrol di preview =====
+if (window.app) {
+  window.app.onAksiMedia((nama) => {
+    if (nama === 'prev') $('btnPrev').click();
+    else if (nama === 'next') $('btnNext').click();
+    else if (nama === 'stop') $('btnStop').click();
+    else if (nama === 'playpause') btnPlay.click();
+  });
+}
+
+// ===== Taskbar: isi preview (video atau album art) =====
+// Persegi video yang terlihat (tanpa bar hitam), dalam piksel CSS; null bila tidak ada
+function areaVideo() {
+  if (!(sedangVideo && audio.videoWidth > 0 && tengah.classList.contains('video'))) return null;
+  const p = $('panelVideo').getBoundingClientRect();
+  if (p.width < 40 || p.height < 40) return null;
+  const rv = audio.videoWidth / audio.videoHeight, rp = p.width / p.height;
+  const w = rv > rp ? p.width : p.height * rv;
+  const h = rv > rp ? p.width / rv : p.height;
+  return {
+    x: Math.round(p.left + (p.width - w) / 2), y: Math.round(p.top + (p.height - h) / 2),
+    width: Math.round(w), height: Math.round(h)
+  };
+}
+
+function modeThumb() {
+  if (indeksMain < 0 || !audio.getAttribute('src') || audio.readyState < 1) return 'none';
+  return sedangVideo ? 'video' : 'musik';
+}
+
+// Kotak Fluent untuk musik tanpa artwork: not balok di tengah, warna mengikuti tema Windows
+function gambarPlaceholder(ctx, N) {
+  const gelap = temaSis === 'gelap';
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(1, 1, N - 2, N - 2, N * 0.11);
+  ctx.clip();
+  const g = ctx.createLinearGradient(0, 0, N, N);
+  g.addColorStop(0, gelap ? '#3d3d3d' : '#fcfcfc');
+  g.addColorStop(1, gelap ? '#232323' : '#e6e6e6');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, N, N);
+  const aksen = getComputedStyle(document.documentElement).getPropertyValue(gelap ? '--aksen-g' : '--aksen-t').trim();
+  if (/^#[0-9a-f]{6}$/i.test(aksen)) {
+    const rg = ctx.createRadialGradient(N * 0.18, N * 0.08, 0, N * 0.18, N * 0.08, N * 0.75);
+    rg.addColorStop(0, aksen + (gelap ? '33' : '29'));
+    rg.addColorStop(1, aksen + '00');
+    ctx.fillStyle = rg;
+    ctx.fillRect(0, 0, N, N);
+  }
+  ctx.restore();
+  ctx.save();
+  const ukuran = N * 0.42, k = ukuran / 64;
+  ctx.translate((N - ukuran) / 2, (N - ukuran) / 2);
+  ctx.scale(k, k);
+  ctx.fillStyle = ctx.strokeStyle = gelap ? '#f5f5f5' : '#3b3b3b';
+  [[19, 47], [45, 41]].forEach(([x, y]) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, 8, 6, (-20 * Math.PI) / 180, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.beginPath();
+  ctx.moveTo(25, 19.5); ctx.lineTo(51, 13.5); ctx.lineTo(51, 22); ctx.lineTo(25, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(25, 45); ctx.lineTo(25, 19.5); ctx.moveTo(51, 39); ctx.lineTo(51, 13.5);
+  ctx.stroke();
+  ctx.restore();
+  ctx.beginPath();
+  ctx.roundRect(1, 1, N - 2, N - 2, N * 0.11);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = gelap ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.08)';
+  ctx.stroke();
+}
+
+// Gambar untuk preview musik: cover bawaan file (rasio asli), atau kotak Fluent bila tidak ada
+async function buatGambarMusik() {
+  const lagu = daftarLagu[indeksMain];
+  const url = lagu && lagu.meta && lagu.meta.artUrl;
+  const c = document.createElement('canvas');
+  let ok = false;
+  if (url) {
+    try {
+      const im = new Image();
+      im.src = url;
+      await im.decode();
+      const k = 512 / Math.max(im.naturalWidth, im.naturalHeight);
+      c.width = Math.max(1, Math.round(im.naturalWidth * k));
+      c.height = Math.max(1, Math.round(im.naturalHeight * k));
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      ok = true;
+    } catch (e) { /* cover rusak: pakai kotak bawaan */ }
+  }
+  if (!ok) {
+    c.width = c.height = 512;
+    gambarPlaceholder(c.getContext('2d'), 512);
+  }
+  const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+let statusTerkirim = '', modeTerkirim = '', thumbTerkirim = '', sedangBuatThumb = false;
+async function sinkronTaskbar() {
+  if (!window.app) return;
+  // tombol Play/Pause di preview mengikuti status pemutaran
+  const st = { ada: daftarLagu.length > 0, main: !audio.paused && !akanBerhenti };
+  const ks = JSON.stringify(st);
+  if (ks !== statusTerkirim) { statusTerkirim = ks; window.app.statusMedia(st); }
+  // isi preview: video (area videonya) / musik (album art) / lainnya (seluruh window)
+  const mode = modeThumb();
+  const area = mode === 'video' && panelSettings.hidden ? areaVideo() : null;
+  const km = mode + JSON.stringify(area);
+  if (km !== modeTerkirim) { modeTerkirim = km; window.app.setModeThumb({ mode, area }); }
+  if (mode === 'musik' && !sedangBuatThumb) {
+    const lagu = daftarLagu[indeksMain];
+    const kt = indeksMain + '|' + (lagu ? lagu.nama : '') + '|' + ((lagu && lagu.meta && lagu.meta.artUrl) || '') + '|' + temaSis;
+    if (kt !== thumbTerkirim) {
+      thumbTerkirim = kt;
+      sedangBuatThumb = true;
+      try { window.app.setThumbMusik(await buatGambarMusik()); } catch (e) { thumbTerkirim = ''; }
+      sedangBuatThumb = false;
+    }
+  }
+}
+setInterval(sinkronTaskbar, 300);
+['play', 'pause', 'emptied', 'loadedmetadata'].forEach((n) => dengar(n, sinkronTaskbar));
+
+// ===== Update dari GitHub =====
+let infoUpdate = null;
+function statusUpdate(teks, adaUpdate) {
+  $('updStatus').textContent = teks;
+  $('btnCekUpdate').textContent = adaUpdate ? 'Download' : 'Check for updates';
+}
+async function cekUpdateSekarang(manual) {
+  if (!window.app) return;
+  if (manual) { statusUpdate('Checking...', false); $('btnCekUpdate').disabled = true; }
+  const h = await window.app.cekUpdate();
+  $('btnCekUpdate').disabled = false;
+  if (h.status !== 'gagal') localStorage.setItem('updateTerakhir', String(Date.now()));
+  if (h.status === 'ada') {
+    infoUpdate = h;
+    statusUpdate('Version ' + h.versi + ' is available (you have ' + h.sekarang + ')', true);
+    // cek otomatis tidak memaksa dialog saat sedang mengisi acara: cukup notifikasi kecil yang bisa ditutup
+    if (!manual && localStorage.getItem('updateDiabaikan') !== h.versi) {
+      tampilToastUpdate(h.versi);
+    }
+  } else if (h.status === 'terbaru') {
+    infoUpdate = null;
+    statusUpdate('You have the latest version (' + h.sekarang + ')', false);
+  } else {
+    infoUpdate = null;
+    statusUpdate(h.alasan || 'Could not check for updates.', false);
+  }
+}
+
+function tutupToast() {
+  const el = $('toastUpdate');
+  if (el.hidden || el.classList.contains('keluar')) return;
+  el.classList.add('keluar');
+  el.addEventListener('animationend', () => {
+    el.hidden = true;
+    el.classList.remove('keluar');
+  }, { once: true });
+}
+
+function tampilToastUpdate(versi) {
+  const el = $('toastUpdate');
+  el.classList.remove('keluar');
+  $('toastJudul').textContent = 'Version ' + versi + ' is available';
+  $('toastKet').textContent = 'A newer version is available on GitHub';
+  $('toastProgressBar').hidden = true;
+  $('toastProgressIsi').style.width = '0%';
+  $('toastUnduh').hidden = false;
+  $('toastRestart').hidden = true;
+  $('toastLater').hidden = true;
+  $('toastTutup').hidden = false;
+  el.hidden = false;
+}
+
+if (window.app && window.app.onProgressUpdate) {
+  window.app.onProgressUpdate((persen) => {
+    $('toastKet').textContent = `Downloading update... ${persen}%`;
+    $('toastProgressIsi').style.width = persen + '%';
+  });
+}
+
+async function mulaiUnduhUpdate() {
+  if (!infoUpdate) return tutupToast();
+  const el = $('toastUpdate');
+  el.classList.remove('keluar');
+  el.hidden = false;
+
+  // Tampilan sedang download
+  $('toastJudul').textContent = 'Updating BV Media Player';
+  $('toastKet').textContent = 'Downloading update... 0%';
+  $('toastProgressBar').hidden = false;
+  $('toastProgressIsi').style.width = '0%';
+  $('toastUnduh').hidden = true;
+  $('toastRestart').hidden = true;
+  $('toastLater').hidden = true;
+  $('toastTutup').hidden = true;
+
+  // Kalau sedang mode Preview (Ctrl+Shift+U), buat simulasi download 0% -> 100%
+  if (infoUpdate.simulasi) {
+    for (let p = 0; p <= 100; p += 10) {
+      $('toastKet').textContent = `Downloading update... ${p}%`;
+      $('toastProgressIsi').style.width = p + '%';
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    $('toastJudul').textContent = 'Update ready to install';
+    $('toastKet').textContent = 'Restart the app to apply the update';
+    $('toastProgressBar').hidden = true;
+    $('toastRestart').hidden = false;
+    $('toastLater').hidden = false;
+    return;
+  }
+
+  // Kalau update sungguhan tapi file .exe tidak ketemu, baru buka GitHub
+  if (!infoUpdate.downloadUrl) {
+    window.app.bukaHalamanUpdate(infoUpdate.url);
+    return tutupToast();
+  }
+
+  const hasil = await window.app.unduhUpdate({
+    downloadUrl: infoUpdate.downloadUrl,
+    namaFile: infoUpdate.namaFile
+  });
+
+  if (hasil.ok) {
+    $('toastJudul').textContent = 'Update ready to install';
+    $('toastKet').textContent = 'Restart the app to apply the update';
+    $('toastProgressBar').hidden = true;
+    $('toastRestart').hidden = false;
+    $('toastLater').hidden = false;
+  } else {
+    $('toastJudul').textContent = 'Update failed';
+    $('toastKet').textContent = hasil.alasan || 'Could not download update.';
+    $('toastProgressBar').hidden = true;
+    $('toastTutup').hidden = false;
+  }
+}
+
+$('btnCekUpdate').onclick = () => {
+  if (infoUpdate) mulaiUnduhUpdate();
+  else cekUpdateSekarang(true);
+};
+
+$('toastUnduh').onclick = mulaiUnduhUpdate;
+
+$('toastRestart').onclick = () => {
+  tutupToast();
+  if (infoUpdate && infoUpdate.simulasi) return; // simulasi tidak perlu tutup app
+  if (window.app) window.app.restartUntukUpdate();
+};
+
+$('toastLater').onclick = () => {
+  if (window.app && !(infoUpdate && infoUpdate.simulasi)) window.app.updateNanti();
+  tutupToast();
+};
+
+$('toastTutup').onclick = () => {
+  if (infoUpdate && !infoUpdate.simulasi) localStorage.setItem('updateDiabaikan', infoUpdate.versi);
+  tutupToast();
+};
+// Cek otomatis: sekali sehari, beberapa detik setelah aplikasi tampil
+splashSelesai.then(() => setTimeout(() => {
+  if (!pengaturan.cekUpdate) return;
+  const terakhir = parseInt(localStorage.getItem('updateTerakhir') || '0', 10);
+  if (Date.now() - terakhir < 20 * 3600 * 1000) return;
+  cekUpdateSekarang(false);
+}, 6000));
+
+// Pratinjau notifikasi update: Ctrl + Shift + U. Hanya simulasi, tidak menghubungi GitHub
+// dan tidak mengubah catatan "update diabaikan".
+document.addEventListener('keydown', async (e) => {
+  if (!(e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'u')) return;
+  e.preventDefault();
+  if (!window.app) return;
+  const sekarang = (await window.app.ambilVersi()) || '1.0.0';
+  const bagian = sekarang.split('.').map((n) => parseInt(n, 10) || 0);
+  bagian[bagian.length - 1] += 1;
+  const versi = bagian.join('.');
+  infoUpdate = { status: 'ada', versi, sekarang, url: 'https://github.com/jordanapit/BV-Media-Player/releases/latest', simulasi: true };
+  statusUpdate('Preview: version ' + versi + ' is available (you have ' + sekarang + ')', true);
+  tampilToastUpdate(versi);
+});
+
 // ===== Fade out audio saat aplikasi ditutup =====
 if (window.app) {
   window.app.onAkanTutup(() => {
@@ -1396,11 +1848,13 @@ function dariOS(daftar) {
   if (tambah) {
     baru.forEach((l) => daftarLagu.push(l));
     gambarDaftar();
+    muatMetaBackground(baru);
   } else {
     kosongkanDaftar(bisaDisolve());
     baru.forEach((l) => daftarLagu.push(l));
     terpilih = 0;
     gambarDaftar();
+    muatMetaBackground(baru);
     // jangan langsung diputar saat splash: tunggu halaman utama tampil dulu
     const pertama = daftarLagu[0];
     splashSelesai.then(() => { if (daftarLagu[0] === pertama) putarIndeks(0); });
@@ -1421,6 +1875,7 @@ function aturPane(tampil) {
 function aturModeVideo(ada) {
   tengah.classList.toggle('video', ada);
   $('btnFullscreen').hidden = !ada;
+  $('btnCapture').hidden = !ada || daftarLagu.length === 0; // <-- TAMBAHKAN INI
   if (ada !== sedangVideo) {
     sedangVideo = ada;
     aturPane(!ada);  // video: pane disembunyikan, lagu: pane dimunculkan lagi
@@ -1447,6 +1902,75 @@ function toggleFullscreen(paksa) {
   if (mau && (!tengah.classList.contains('video') || !panelSettings.hidden)) return;
   window.app.setFullscreen(mau);
 }
+
+// ===== Capture Frame =====
+let idToastCapture = null;
+function tampilToastCapture(namaFile) {
+  const el = $('toastCapture');
+  clearTimeout(idToastCapture);
+  el.classList.remove('keluar');
+  el.textContent = `Captured and stored as ${namaFile}`;
+  el.hidden = false;
+  idToastCapture = setTimeout(() => {
+    el.classList.add('keluar');
+    el.addEventListener('animationend', () => {
+      el.hidden = true;
+      el.classList.remove('keluar');
+    }, { once: true });
+  }, 3000);
+}
+$('btnCapture').onclick = async () => {
+  if (!sedangVideo || !audio.videoWidth || !audio.videoHeight || indeksMain < 0) return;
+  const c = document.createElement('canvas');
+  c.width = audio.videoWidth;
+  c.height = audio.videoHeight;
+  c.getContext('2d').drawImage(audio, 0, 0, c.width, c.height);
+
+  const fmt = pengaturan.captureFormat === 'jpg' ? 'jpg' : 'png';
+  const mime = fmt === 'jpg' ? 'image/jpeg' : 'image/png';
+  const blob = await new Promise((r) => c.toBlob(r, mime, 0.95));
+  if (!blob) return;
+
+  const lagu = daftarLagu[indeksMain];
+  const namaAsli = (lagu ? lagu.nama : 'video').replace(/[\\/:*?"<>|]/g, '_');
+  const namaFile = `${namaAsli}_BV_Capture.${fmt}`;
+  const buffer = new Uint8Array(await blob.arrayBuffer());
+
+  if (window.app && window.app.simpanCapture) {
+    const res = await window.app.simpanCapture({ buffer, namaFile, sumberVideo: lagu ? lagu.sumber : '' });
+    if (res && res.ok) tampilToastCapture(res.nama || namaFile);   // nama sebenarnya (bisa memakai akhiran " (2)")
+    else if (res) tampilPesan('Failed to save capture: ' + res.alasan);
+  }
+};
+
+// ===== Dropdown Format Capture di Settings =====
+const OPSI_FMT = [
+  { v: 'png', l: 'PNG' },
+  { v: 'jpg', l: 'JPG' }
+];
+const fmtList = $('setCaptureFmtList');
+function labelFmt(v) { return (OPSI_FMT.find((o) => o.v === v) || OPSI_FMT[0]).l; }
+function tutupFmtKombo() { fmtList.hidden = true; }
+function bukaFmtKombo() {
+  const idx = Math.max(0, OPSI_FMT.findIndex((o) => o.v === pengaturan.captureFormat));
+  fmtList.innerHTML = '';
+  OPSI_FMT.forEach((o) => {
+    const item = document.createElement('div');
+    item.className = 'komboItem' + (o.v === pengaturan.captureFormat ? ' dipilih' : '');
+    item.textContent = o.l;
+    item.onclick = () => {
+      pengaturan.captureFormat = o.v;
+      simpanPengaturan();
+      $('setCaptureFmtLabel').textContent = labelFmt(o.v);
+      tutupFmtKombo();
+    };
+    fmtList.appendChild(item);
+  });
+  const ruangAtas = $('setCaptureFmt').getBoundingClientRect().top - $('isiSet').getBoundingClientRect().top - 8;
+  fmtList.style.top = -Math.min(5 + idx * 34, Math.max(0, ruangAtas)) + 'px';
+  fmtList.hidden = false;
+}
+$('setCaptureFmt').onclick = () => { if (fmtList.hidden) bukaFmtKombo(); else tutupFmtKombo(); };
 
 let idDiam = null;
 function bangunkanUI() {
@@ -1477,12 +2001,25 @@ $('fsMin').onclick = () => { if (window.app) window.app.minimize(); };
 $('fsKeluar').onclick = () => toggleFullscreen(false);
 $('fsTutup').onclick = () => { if (window.app) window.app.tutupJendela(); };
 
+// Pintasan fullscreen bisa datang dari dua jalur (halaman dan hotkey Win+Shift+Enter di proses utama);
+// jeda singkat mencegah keduanya menjalankan toggle dua kali
+let terakhirToggleFs = 0;
+function toggleFsPintasan() {
+  const sekarang = Date.now();
+  if (sekarang - terakhirToggleFs < 300) return;
+  terakhirToggleFs = sekarang;
+  toggleFullscreen();
+}
+if (window.app) window.app.onToggleFullscreen(toggleFsPintasan);
+
 document.addEventListener('keydown', (e) => {
   const fs = document.body.classList.contains('fs');
-  if ((e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && e.key === 'Enter') ||
-      (e.metaKey && e.shiftKey && e.key === 'Enter')) {
+  const enter = e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter';
+  const win = e.metaKey || e.getModifierState('Meta') || e.getModifierState('OS');
+  if ((e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'f') || (e.altKey && enter) ||
+      (win && e.shiftKey && enter)) {
     e.preventDefault();
-    toggleFullscreen();
+    toggleFsPintasan();
   } else if (e.key === 'Escape' && fs) {
     toggleFullscreen(false);
   }

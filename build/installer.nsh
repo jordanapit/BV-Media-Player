@@ -91,7 +91,7 @@
 
 !macro customInstall
   WriteRegStr SHCTX "Software\Classes\BVMediaPlayer.Media" "" "Media File"
-  WriteRegStr SHCTX "Software\Classes\BVMediaPlayer.Media\DefaultIcon" "" "$INSTDIR\${APP_EXECUTABLE_FILENAME},0"
+  WriteRegStr SHCTX "Software\Classes\BVMediaPlayer.Media\DefaultIcon" "" "$INSTDIR\resources\file.ico,0"
   WriteRegStr SHCTX "Software\Classes\BVMediaPlayer.Media\shell\open\command" "" '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" "%1"'
   WriteRegStr SHCTX "Software\BVMediaPlayer\Capabilities" "ApplicationName" "BV Media Player"
   WriteRegStr SHCTX "Software\BVMediaPlayer\Capabilities" "ApplicationDescription" "Simple audio and video player"
