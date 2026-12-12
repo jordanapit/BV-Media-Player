@@ -1,0 +1,56 @@
+name: Build installer
+
+on:
+  push:
+    tags: ['v*']          # contoh: v1.1.261212
+  workflow_dispatch:      # bisa juga dijalankan manual dari tab Actions
+
+permissions:
+  contents: write         # dibutuhkan untuk melampirkan installer ke Release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # --publish never: electron-builder tidak boleh mengunggah sendiri
+      - run: npm run dist -- --publish never
+
+      - name: Upload installer as artifact
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer
+          path: dist/*.exe
+          if-no-files-found: error
+
+      # ---- Aktifkan blok ini SETELAH SignPath Foundation menyetujui dan kamu mengisi
+      # ---- SIGNPATH_API_TOKEN (secret) serta organization-id / project-slug dari SignPath.
+      # - name: Sign with SignPath
+      #   uses: signpath/github-action-submit-signing-request@v1
+      #   with:
+      #     api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+      #     organization-id: 'ISI_ORGANIZATION_ID'
+      #     project-slug: 'ISI_PROJECT_SLUG'
+      #     signing-policy-slug: 'release-signing'
+      #     github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      #     wait-for-completion: true
+      #     output-artifact-directory: signed
+
+      - name: Attach installer to the GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Bila Release untuk tag ini belum ada, buat dulu; lalu unggah installer
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "BV Media Player ${GITHUB_REF_NAME#v}" --notes "See the changelog."
+          gh release upload "$GITHUB_REF_NAME" dist/*.exe --clobber
