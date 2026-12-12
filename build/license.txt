@@ -1,12 +1,12 @@
 BV Media Player
-Published by BellaVoz Entertainment (bellavoz.id)
+Published by BellaVoz Software (bellavoz.id)
 Developed by JORD Andreas
 
 ----------------------------------------
 
 MIT License
 
-Copyright (c) 2026 BellaVoz Entertainment
+Copyright (c) 2026 BellaVoz Software
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

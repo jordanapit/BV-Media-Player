@@ -30,5 +30,6 @@ contextBridge.exposeInMainWorld('app', {
   restartUntukUpdate: () => ipcRenderer.send('restart-untuk-update'),
   updateNanti: () => ipcRenderer.send('update-nanti'),
   simpanCapture: (data) => ipcRenderer.invoke('simpan-capture', data),
+  setTeksThumbar: (t) => ipcRenderer.send('teks-thumbar', t),
   sesuaikanVideo: (vw, vh, extraW, extraH) => ipcRenderer.send('sesuaikan-video', vw, vh, extraW, extraH),
 });

@@ -175,6 +175,7 @@ function gambarIkon(nama, warna, alpha) {
 }
 
 let statusMedia = { ada: false, main: false };
+let teksThumbar = { prev: 'Previous', play: 'Play', pause: 'Pause', stop: 'Stop', next: 'Next' };
 
 function kirimAksi(nama) {
   if (jendela && !jendela.isDestroyed()) jendela.webContents.send('aksi-media', nama);
@@ -188,13 +189,13 @@ function pasangThumbar() {
   const flags = aktif ? [] : ['disabled'];
   try {
     jendela.setThumbarButtons([
-      { tooltip: 'Previous', icon: ik('prev'), flags, click: () => kirimAksi('prev') },
+      { tooltip: teksThumbar.prev, icon: ik('prev'), flags, click: () => kirimAksi('prev') },
       {
-        tooltip: statusMedia.main ? 'Pause' : 'Play',
+        tooltip: statusMedia.main ? teksThumbar.pause : teksThumbar.play,
         icon: ik(statusMedia.main ? 'pause' : 'play'), flags, click: () => kirimAksi('playpause')
       },
-      { tooltip: 'Stop', icon: ik('stop'), flags, click: () => kirimAksi('stop') },
-      { tooltip: 'Next', icon: ik('next'), flags, click: () => kirimAksi('next') }
+      { tooltip: teksThumbar.stop, icon: ik('stop'), flags, click: () => kirimAksi('stop') },
+      { tooltip: teksThumbar.next, icon: ik('next'), flags, click: () => kirimAksi('next') }
     ]);
   } catch (e) {
     console.error('[thumbar]', e);
@@ -533,6 +534,13 @@ ipcMain.handle('baca-metadata', async (_e, sumber) => {
 });
 ipcMain.handle('ambil-aksen', () => bacaAksen());
 ipcMain.handle('ambil-tema-sistem', () => temaSistem);
+ipcMain.on('teks-thumbar', (_e, t) => {
+  if (t && typeof t === 'object') {
+    for (const k of Object.keys(teksThumbar)) if (typeof t[k] === 'string') teksThumbar[k] = t[k].slice(0, 60);
+    pasangThumbar();
+  }
+});
+
 ipcMain.on('status-media', (_e, st) => {
   if (!st || typeof st !== 'object') return;
   const baru = { ada: !!st.ada, main: !!st.main };

@@ -181,7 +181,7 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 .grupSet:first-child { margin-top: 4px; }
 /* Dua kolom: pengaturan di kiri, About di kanan */
 #isiSet { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 56px; align-items: start; }
-#aboutSet { position: sticky; top: 0; user-select: text; }
+#aboutSet { position: sticky; top: 0; user-select: none; }
 #aboutSet img { display: block; width: 48px; height: 48px; margin: 0 0 12px 2px; -webkit-user-drag: none; }
 #aboutSet .judulSet, #aboutSet .ketSet { margin-left: 2px; }
 #aboutSet .ketSet { margin-top: 4px; }
@@ -251,11 +251,12 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 
 /* ===== Dropdown (ComboBox WinUI 3) ===== */
 .kombo { position: relative; }
-.komboBtn { width: 180px; padding: 0 12px; justify-content: space-between; }
+.komboBtn { width: 230px; padding: 0 12px; justify-content: space-between; gap: 8px; }
+.komboBtn > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .komboBtn:focus { outline: none; }
 .komboBtn .ik { font-size: 10px; color: var(--teks2); }
 .komboList {
-  position: absolute; left: 0; width: 100%; z-index: 40;
+  position: absolute; right: 0; left: auto; min-width: 100%; width: max-content; max-width: 320px; z-index: 40;
   display: flex; flex-direction: column; gap: 2px; padding: 4px;
   background: var(--solid); border: 1px solid var(--garis); border-radius: 8px;
   box-shadow: 0 8px 16px rgba(0,0,0,.28);
@@ -307,6 +308,16 @@ body:has(#panelSettings:not([hidden])) #kontrol { visibility: hidden; }
 #tengah.video #panelVideo { flex: 1 1 0px; margin-left: 12px; margin-right: 12px; opacity: 1; }
 #audio, #audio2 { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: inherit; }
 #audio.pasif, #audio2.pasif { visibility: hidden; }
+/* Efek kilat putih saat capture frame */
+#kilatCapture {
+  position: absolute; inset: 0; z-index: 2;
+  background: #fff; opacity: 0; pointer-events: none;
+}
+#kilatCapture.nyala { animation: kilatCapture .35s ease-out; }
+@keyframes kilatCapture {
+  from { opacity: .85; }
+  to   { opacity: 0; }
+}
 
 /* Pane playlist (kanan): Open, Add, dan daftar lagu */
 #panelKanan {
@@ -480,22 +491,22 @@ body.fs #toastUpdate { display: none !important; }
 <body>
 <div id="splash"><img src="app-icon.png" alt=""></div>
 <div id="titlebar">
-  <button id="btnTutupSettings" class="ikon" title="Back">&#xE72B;</button>
+  <button id="btnTutupSettings" data-i18n-title="back" class="ikon" title="Back">&#xE72B;</button>
   <span id="titleText">BV Media Player</span>
   <div id="winCtl">
-    <button id="fsMin" class="ik" title="Minimize">&#xE921;</button>
-    <button id="fsKeluar" class="ik" title="Exit full screen (Esc)">&#xE73F;</button>
-    <button id="fsTutup" class="ik" title="Close">&#xE8BB;</button>
+    <button id="fsMin" data-i18n-title="minimize" class="ik" title="Minimize">&#xE921;</button>
+    <button id="fsKeluar" data-i18n-title="exitFs" class="ik" title="Exit full screen (Esc)">&#xE73F;</button>
+    <button id="fsTutup" data-i18n-title="close" class="ik" title="Close">&#xE8BB;</button>
   </div>
 </div>
 
 <div id="halamanUtama" class="masuk">
 <div id="tengah">
-<div id="panelVideo"><video id="audio" playsinline></video><video id="audio2" class="pasif" playsinline></video></div>
+<div id="panelVideo"><video id="audio" playsinline></video><video id="audio2" class="pasif" playsinline></video><div id="kilatCapture"></div></div>
 <div id="panelKanan">
 <div id="bar">
-  <button id="btnBuka" title="Ctrl+O"><span class="ik">&#xE838;</span>Open</button>
-  <button id="btnTambah" title="Ctrl+Shift+O"><span class="ik">&#xE710;</span>Add</button>
+  <button id="btnBuka" title="Ctrl+O"><span class="ik">&#xE838;</span><span data-i18n="open">Open</span></button>
+  <button id="btnTambah" title="Ctrl+Shift+O"><span class="ik">&#xE710;</span><span data-i18n="add">Add</span></button>
   <span class="spacer"></span>
 </div>
 
@@ -511,102 +522,114 @@ body.fs #toastUpdate { display: none !important; }
   <input type="range" id="seekbar" min="0" max="1000" value="0" style="width:100%">
 
   <div class="baris-kontrol">
-    <button id="btnPrev" class="ikon" title="Previous">&#xE892;</button>
-    <button id="btnMundur" class="ikon" title="Back 10 seconds"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5A5.5 5.5 0 1 1 4.2 11.8"/><path d="M3.5 2.5v4h4"/></svg></button>
-    <button id="btnPlay" class="ikon utama" title="Play / Pause (Space)">&#xE768;</button>
-    <button id="btnStop" class="ikon" title="Stop">&#xE71A;</button>
-    <button id="btnMaju" class="ikon" title="Forward 10 seconds"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 6.5A5.5 5.5 0 1 0 11.8 11.8"/><path d="M12.5 2.5v4h-4"/></svg></button>
-    <button id="btnNext" class="ikon" title="Next">&#xE893;</button>
-    <button id="btnCapture" class="ikon" title="Capture frame" hidden>&#xE722;</button>
+    <button id="btnPrev" data-i18n-title="prev" class="ikon" title="Previous">&#xE892;</button>
+    <button id="btnMundur" data-i18n-title="back10" class="ikon" title="Back 10 seconds"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5A5.5 5.5 0 1 1 4.2 11.8"/><path d="M3.5 2.5v4h4"/></svg></button>
+    <button id="btnPlay" data-i18n-title="playPause" class="ikon utama" title="Play / Pause (Space)">&#xE768;</button>
+    <button id="btnStop" data-i18n-title="stop" class="ikon" title="Stop">&#xE71A;</button>
+    <button id="btnMaju" data-i18n-title="fwd10" class="ikon" title="Forward 10 seconds"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 6.5A5.5 5.5 0 1 0 11.8 11.8"/><path d="M12.5 2.5v4h-4"/></svg></button>
+    <button id="btnNext" data-i18n-title="next" class="ikon" title="Next">&#xE893;</button>
+    <button id="btnCapture" data-i18n-title="capture" class="ikon" title="Capture frame (C)" hidden>&#xE722;</button>
     <span class="spacer"></span>
-    <button id="btnMute" class="ikon" title="Mute">&#xE767;</button>
+    <button id="btnMute" data-i18n-title="mute" class="ikon" title="Mute">&#xE767;</button>
     <input type="range" id="volume" min="0" max="100" value="100" style="width:120px">
     <span id="volumeAngka">100%</span>
-    <button id="btnFullscreen" class="ikon" title="Full screen (Ctrl+F)" hidden>&#xE740;</button>
+    <button id="btnFullscreen" data-i18n-title="fullscreen" class="ikon" title="Full screen (Ctrl+F)" hidden>&#xE740;</button>
   </div>
 
   <div class="baris-kontrol">
-    <button id="btnPlayFade"><span class="ik">&#xE768;</span>Play Fade In</button>
-    <button id="btnStopFade"><span class="ik">&#xE71A;</span>Stop Fade Out</button>
+    <button id="btnPlayFade"><span class="ik">&#xE768;</span><span data-i18n="playFade">Play Fade In</span></button>
+    <button id="btnStopFade"><span class="ik">&#xE71A;</span><span data-i18n="stopFade">Stop Fade Out</span></button>
     <span class="spacer"></span>
     <button id="btnRepeat" class="ikon" title="Repeat: Off"><span class="ik" id="ikRepeat">&#xE8EE;</span></button>
-    <button id="btnShuffle" class="ikon" title="Shuffle"><span class="ik">&#xE8B1;</span></button>
-    <button id="btnPlaylist" class="ikon aktif" title="Show / hide playlist"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor"/><path d="M10 2.5h2.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10z" fill="currentColor" opacity=".4"/><path d="M10 2.5v11" stroke="currentColor"/></svg></button>
-    <button id="btnSettings" class="ikon" title="Settings"><span class="ik">&#xE713;</span></button>
+    <button id="btnShuffle" data-i18n-title="shuffle" class="ikon" title="Shuffle"><span class="ik">&#xE8B1;</span></button>
+    <button id="btnPlaylist" data-i18n-title="playlist" class="ikon aktif" title="Show / hide playlist"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" stroke="currentColor"/><path d="M10 2.5h2.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H10z" fill="currentColor" opacity=".4"/><path d="M10 2.5v11" stroke="currentColor"/></svg></button>
+    <button id="btnSettings" data-i18n-title="settings" class="ikon" title="Settings"><span class="ik">&#xE713;</span></button>
   </div>
 </div>
 </div>
 
 <div id="menuKlik" hidden>
-  <button id="menuHapus"><span class="ik">&#xE74D;</span>Remove</button>
+  <button id="menuHapus"><span class="ik">&#xE74D;</span><span data-i18n="remove">Remove</span></button>
 </div>
 
 <div id="panelSettings" hidden>
   <div id="headerSet">
-    <h1>Settings</h1>
+    <h1 data-i18n="settings">Settings</h1>
   </div>
   <div id="isiSet">
     <div id="kolomSet">
-    <div class="grupSet">Appearance</div>
+    <div class="grupSet" data-i18n="appearance">Appearance</div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Theme</div>
-        <div class="ketSet">Select which app theme to display</div>
+        <div class="judulSet" data-i18n="theme">Theme</div>
+        <div class="ketSet" data-i18n="themeDesc">Select which app theme to display</div>
       </div>
       <div class="kotakAngka">
         <div class="kombo">
-          <button id="setTema" class="komboBtn"><span id="setTemaLabel">Use System Settings</span><span class="ik">&#xE70D;</span></button>
+          <button id="setTema" class="komboBtn"><span id="setTemaLabel" data-i18n="themeSystem">Use System Settings</span><span class="ik">&#xE70D;</span></button>
           <div id="setTemaList" class="komboList" hidden></div>
         </div>
       </div>
     </div>
-    <div class="grupSet">Playback</div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Volume on startup</div>
-        <div class="ketSet">Reset volume to 100% every time the app opens</div>
+        <div class="judulSet" data-i18n="language">Language</div>
+        <div class="ketSet" data-i18n="languageDesc">Select the display language of the app</div>
+      </div>
+      <div class="kotakAngka">
+        <div class="kombo">
+          <button id="setBahasa" class="komboBtn"><span id="setBahasaLabel">English</span><span class="ik">&#xE70D;</span></button>
+          <div id="setBahasaList" class="komboList" hidden></div>
+        </div>
+      </div>
+    </div>
+    <div class="grupSet" data-i18n="playback">Playback</div>
+    <div class="kartuSet">
+      <div>
+        <div class="judulSet" data-i18n="volStart">Volume on startup</div>
+        <div class="ketSet" data-i18n="volStartDesc">Reset volume to 100% every time the app opens</div>
       </div>
       <label class="saklar"><input type="checkbox" id="setResetVolume"><span class="geser"></span></label>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Play Fade In</div>
-        <div class="ketSet">How long the volume takes to rise when Play Fade In is pressed</div>
+        <div class="judulSet" data-i18n="playFade">Play Fade In</div>
+        <div class="ketSet" data-i18n="fadeInDesc">How long the volume takes to rise when Play Fade In is pressed</div>
       </div>
-      <div class="kotakAngka"><div class="nb"><input type="number" id="setFadeIn" min="0" max="30" step="0.5"><button class="nbBtn ik" data-for="setFadeIn" data-dir="1" tabindex="-1">&#xE70E;</button><button class="nbBtn ik" data-for="setFadeIn" data-dir="-1" tabindex="-1">&#xE70D;</button></div> seconds</div>
+      <div class="kotakAngka"><div class="nb"><input type="number" id="setFadeIn" min="0" max="30" step="0.5"><button class="nbBtn ik" data-for="setFadeIn" data-dir="1" tabindex="-1">&#xE70E;</button><button class="nbBtn ik" data-for="setFadeIn" data-dir="-1" tabindex="-1">&#xE70D;</button></div> <span data-i18n="seconds">seconds</span></div>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Stop Fade Out</div>
-        <div class="ketSet">How long the volume takes to fall when Stop Fade Out is pressed</div>
+        <div class="judulSet" data-i18n="stopFade">Stop Fade Out</div>
+        <div class="ketSet" data-i18n="fadeOutDesc">How long the volume takes to fall when Stop Fade Out is pressed</div>
       </div>
-      <div class="kotakAngka"><div class="nb"><input type="number" id="setFadeOut" min="0" max="30" step="0.5"><button class="nbBtn ik" data-for="setFadeOut" data-dir="1" tabindex="-1">&#xE70E;</button><button class="nbBtn ik" data-for="setFadeOut" data-dir="-1" tabindex="-1">&#xE70D;</button></div> seconds</div>
+      <div class="kotakAngka"><div class="nb"><input type="number" id="setFadeOut" min="0" max="30" step="0.5"><button class="nbBtn ik" data-for="setFadeOut" data-dir="1" tabindex="-1">&#xE70E;</button><button class="nbBtn ik" data-for="setFadeOut" data-dir="-1" tabindex="-1">&#xE70D;</button></div> <span data-i18n="seconds">seconds</span></div>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Fade when pausing, stopping, and resuming</div>
-        <div class="ketSet">Fade the volume out when you pause or stop, and fade it in when you play from a paused state</div>
+        <div class="judulSet" data-i18n="fadePause">Fade when pausing, stopping, and resuming</div>
+        <div class="ketSet" data-i18n="fadePauseDesc">Fade the volume out when you pause or stop, and fade it in when you play from a paused state</div>
       </div>
       <label class="saklar"><input type="checkbox" id="setFadeJeda"><span class="geser"></span></label>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Dissolve audio when changing songs</div>
-        <div class="ketSet">Fade the current song out while the next song fades in</div>
+        <div class="judulSet" data-i18n="dissolve">Dissolve audio when changing songs</div>
+        <div class="ketSet" data-i18n="dissolveDesc">Fade the current song out while the next song fades in</div>
       </div>
       <label class="saklar"><input type="checkbox" id="setDisolve"><span class="geser"></span></label>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Play videos in full screen</div>
-        <div class="ketSet">Automatically switch to full screen when a video starts playing</div>
+        <div class="judulSet" data-i18n="autoFs">Play videos in full screen</div>
+        <div class="ketSet" data-i18n="autoFsDesc">Automatically switch to full screen when a video starts playing</div>
       </div>
       <label class="saklar"><input type="checkbox" id="setAutoFs"><span class="geser"></span></label>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Capture frame format</div>
-        <div class="ketSet">Image format used when capturing a video frame</div>
+        <div class="judulSet" data-i18n="capFmt">Capture frame format</div>
+        <div class="ketSet" data-i18n="capFmtDesc">Image format used when capturing a video frame</div>
       </div>
       <div class="kotakAngka">
         <div class="kombo">
@@ -615,54 +638,55 @@ body.fs #toastUpdate { display: none !important; }
         </div>
       </div>
     </div>
-    <div class="grupSet">Updates</div>
+    <div class="grupSet" data-i18n="updates">Updates</div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Check for updates automatically</div>
-        <div class="ketSet">Look for a new version on GitHub when the app starts (at most once a day)</div>
+        <div class="judulSet" data-i18n="autoUpd">Check for updates automatically</div>
+        <div class="ketSet" data-i18n="autoUpdDesc">Look for a new version on GitHub when the app starts (at most once a day)</div>
       </div>
       <label class="saklar"><input type="checkbox" id="setCekUpdate"><span class="geser"></span></label>
     </div>
     <div class="kartuSet">
       <div>
-        <div class="judulSet">Software update</div>
-        <div class="ketSet" id="updStatus">Check whether a newer version is available on GitHub</div>
+        <div class="judulSet" data-i18n="swUpd">Software update</div>
+        <div class="ketSet" id="updStatus" data-i18n="swUpdDesc">Check whether a newer version is available on GitHub</div>
       </div>
-      <button id="btnCekUpdate">Check for updates</button>
+      <button id="btnCekUpdate" data-i18n="checkUpd">Check for updates</button>
     </div>
     </div>
     <aside id="aboutSet">
-      <div class="grupSet">About</div>
+      <div class="grupSet" data-i18n="about">About</div>
       <img src="app-icon.png" alt="">
         <div class="judulSet">BV Media Player</div>
-        <div class="ketSet" id="aboutVersi">Version</div>
-        <div class="ketSet">Published by BellaVoz Entertainment (bellavoz.id)</div>
-        <div class="ketSet">Developed by JORD Andreas</div>
-        <div class="ketSet">&copy; 2026 BellaVoz Entertainment. Released under the MIT License.</div>
+        <div class="ketSet" id="aboutVersi" data-i18n="version">Version</div>
+        <div class="ketSet" data-i18n="publishedBy">Published by BellaVoz Software (bellavoz.id)</div>
+        <div class="ketSet" data-i18n="devBy">Developed by JORD Andreas</div>
+        <div class="ketSet" data-i18n="copyright">&copy; 2026 BellaVoz Software. Released under the MIT License.</div>
     </aside>
   </div>
 </div>
 
 <div id="dialogPesan" hidden>
   <div class="cd" role="alertdialog" aria-modal="true" aria-labelledby="cdJudul">
-    <div class="cd-isi"><div id="cdJudul">Sorry, we can't open this file.</div></div>
-    <div class="cd-bawah"><button id="cdTutup" class="utama">Close</button></div>
+    <div class="cd-isi"><div id="cdJudul" data-i18n="cantOpen">Sorry, we can't open this file.</div></div>
+    <div class="cd-bawah"><button id="cdTutup" class="utama" data-i18n="close">Close</button></div>
   </div>
 </div>
 <div id="toastUpdate" hidden>
   <div>
     <div class="judulSet" id="toastJudul"></div>
-    <div class="ketSet" id="toastKet">A newer version is available on GitHub</div>
+    <div class="ketSet" id="toastKet" data-i18n="newerAvail">A newer version is available on GitHub</div>
     <div id="toastProgressBar" hidden><div id="toastProgressIsi"></div></div>
   </div>
-  <button id="toastUnduh" class="utama">Download</button>
-  <button id="toastRestart" class="utama" hidden>Restart App</button>
-  <button id="toastLater" hidden>Later</button>
-  <button id="toastTutup" class="ikon" title="Dismiss">&#xE711;</button>
+  <button id="toastUnduh" class="utama" data-i18n="download">Download</button>
+  <button id="toastRestart" class="utama" hidden data-i18n="restartApp">Restart App</button>
+  <button id="toastLater" hidden data-i18n="later">Later</button>
+  <button id="toastTutup" data-i18n-title="dismiss" class="ikon" title="Dismiss">&#xE711;</button>
 </div>
 <div id="toastCapture" hidden></div>
 <div id="tip" role="tooltip"></div>
 <input type="file" id="pilihFile" accept="audio/*,video/*,.mkv,.avi,.wmv,.wma,.mka,.flac,.opus" multiple hidden>
+<script src="i18n.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const pemutar = [$('audio'), $('audio2')];   // dua elemen <video> bergantian, supaya dissolve tidak memutus lagu lama
@@ -712,11 +736,13 @@ const pengaturan = {
   captureFormat: 'jpg',  // 'png' atau 'jpg'
   disolve: false,        // dissolve saat ganti lagu
   autoFullscreen: false, // video langsung fullscreen
-  cekUpdate: true        // cek versi baru di GitHub saat aplikasi dibuka
+  cekUpdate: true,       // cek versi baru di GitHub saat aplikasi dibuka
+  bahasa: 'auto'         // 'auto' = ikut bahasa sistem
 };
 try {
   Object.assign(pengaturan, JSON.parse(localStorage.getItem('pengaturan') || '{}'));
 } catch (e) {}
+I18N.set(pengaturan.bahasa);
 function simpanPengaturan() {
   localStorage.setItem('pengaturan', JSON.stringify(pengaturan));
 }
@@ -1019,7 +1045,7 @@ function kosongkanPemutar() {
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
-  judul.textContent = 'No song yet';
+  judul.textContent = T('noSong');
   aturModeVideo(false);
   seekbar.value = 0;
   waktu.textContent = '0:00 / 0:00';
@@ -1156,11 +1182,11 @@ $('btnPrev').onclick = () => {
   else putarIndeks(i, false);
 };
 
-const labelRepeat = { off: 'Off', on: 'On', all: 'All' };
+function terapkanJudulRepeat() { btnRepeat.title = T('repeat') + ': ' + T({ off: 'rOff', on: 'rOn', all: 'rAll' }[repeat]); }
 btnRepeat.onclick = () => {
   repeat = repeat === 'off' ? 'on' : repeat === 'on' ? 'all' : 'off';
   $('ikRepeat').textContent = repeat === 'on' ? '\uE8ED' : '\uE8EE';
-  btnRepeat.title = 'Repeat: ' + labelRepeat[repeat];
+  terapkanJudulRepeat();
   btnRepeat.classList.toggle('aktif', repeat !== 'off');
 };
 $('btnPlaylist').onclick = () => aturPane(tengah.classList.contains('tutup'));
@@ -1207,13 +1233,13 @@ function animasiUtama() {
 
 // Dropdown tema
 const OPSI_TEMA = [
-  { v: 'system', l: 'Use System Settings' },
-  { v: 'light', l: 'Light' },
-  { v: 'dark', l: 'Dark' }
+  { v: 'system', get l() { return T('themeSystem'); } },
+  { v: 'light', get l() { return T('themeLight'); } },
+  { v: 'dark', get l() { return T('themeDark'); } }
 ];
 const komboList = $('setTemaList');
 function labelTema(v) { return (OPSI_TEMA.find((o) => o.v === v) || OPSI_TEMA[0]).l; }
-function tutupKombo() { komboList.hidden = true; }
+function tutupKombo() { komboList.hidden = true; tutupBhsKombo(); }
 function bukaKombo() {
   const idx = Math.max(0, OPSI_TEMA.findIndex((o) => o.v === pengaturan.tema));
   komboList.innerHTML = '';
@@ -1236,7 +1262,7 @@ function pilihTema(v) {
   tutupKombo();
   if (window.app) window.app.setTheme(v);
 }
-$('setTema').onclick = () => { if (komboList.hidden) bukaKombo(); else tutupKombo(); };
+$('setTema').onclick = () => { tutupBhsKombo(); if (komboList.hidden) bukaKombo(); else tutupKombo(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { tutupKombo(); tutupFmtKombo(); } });
 
 // Tombol naik/turun NumberBox
@@ -1317,7 +1343,7 @@ audio.onloadedmetadata = () => {
 audio.onerror = () => {
   if (!audio.getAttribute('src')) return;
   const lagu = daftarLagu[indeksMain];
-  judul.textContent = "Can't play this file" + (lagu ? ': ' + lagu.nama : '');
+  judul.textContent = T('cantPlay') + (lagu ? ': ' + lagu.nama : '');
   btnPlay.textContent = '\uE768';
 };
 audio.onplay = () => { btnPlay.textContent = '\uE769'; bangunkanUI(); };
@@ -1357,7 +1383,7 @@ function mainkanLangsung(daftarFile) {
 
 // ===== Dialog pesan (gaya ContentDialog WinUI 3) =====
 function tampilPesan(teks) {
-  $('cdJudul').textContent = teks || "Sorry, we can't open this file.";
+  $('cdJudul').textContent = teks || T('cantOpen');
   $('dialogPesan').hidden = false;
 }
 function tutupPesan() { $('dialogPesan').hidden = true; }
@@ -1394,6 +1420,10 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'ArrowRight' && !mengetik) {
     e.preventDefault();
     $('btnMaju').click();
+  } else if (e.key.toLowerCase() === 'c' && !e.ctrlKey && !e.altKey && !e.metaKey && !e.repeat
+             && !mengetik && panelSettings.hidden && $('dialogPesan').hidden) {
+    e.preventDefault();
+    $('btnCapture').click();
   }
 });
 
@@ -1416,7 +1446,7 @@ function terapkanAksen(a) {
 if (window.app) {
   window.app.onAksen(terapkanAksen);
   window.app.ambilAksen().then(terapkanAksen);
-  window.app.ambilVersi().then((v) => { if (v) $('aboutVersi').textContent = 'Version ' + v; });
+  window.app.ambilVersi().then((v) => { if (v) { window.__versi = v; $('aboutVersi').textContent = T('version') + ' ' + v; } });
 }
 
 // ===== Saat aplikasi dibuka =====
@@ -1670,27 +1700,27 @@ setInterval(sinkronTaskbar, 300);
 let infoUpdate = null;
 function statusUpdate(teks, adaUpdate) {
   $('updStatus').textContent = teks;
-  $('btnCekUpdate').textContent = adaUpdate ? 'Download' : 'Check for updates';
+  $('btnCekUpdate').textContent = adaUpdate ? T('download') : T('checkUpd');
 }
 async function cekUpdateSekarang(manual) {
   if (!window.app) return;
-  if (manual) { statusUpdate('Checking...', false); $('btnCekUpdate').disabled = true; }
+  if (manual) { statusUpdate(T('checking'), false); $('btnCekUpdate').disabled = true; }
   const h = await window.app.cekUpdate();
   $('btnCekUpdate').disabled = false;
   if (h.status !== 'gagal') localStorage.setItem('updateTerakhir', String(Date.now()));
   if (h.status === 'ada') {
     infoUpdate = h;
-    statusUpdate('Version ' + h.versi + ' is available (you have ' + h.sekarang + ')', true);
+    statusUpdate(T('verAvailHave', { v: h.versi, c: h.sekarang }), true);
     // cek otomatis tidak memaksa dialog saat sedang mengisi acara: cukup notifikasi kecil yang bisa ditutup
     if (!manual && localStorage.getItem('updateDiabaikan') !== h.versi) {
       tampilToastUpdate(h.versi);
     }
   } else if (h.status === 'terbaru') {
     infoUpdate = null;
-    statusUpdate('You have the latest version (' + h.sekarang + ')', false);
+    statusUpdate(T('latest', { c: h.sekarang }), false);
   } else {
     infoUpdate = null;
-    statusUpdate(h.alasan || 'Could not check for updates.', false);
+    statusUpdate(h.alasan || T('couldNotCheck'), false);
   }
 }
 
@@ -1707,8 +1737,8 @@ function tutupToast() {
 function tampilToastUpdate(versi) {
   const el = $('toastUpdate');
   el.classList.remove('keluar');
-  $('toastJudul').textContent = 'Version ' + versi + ' is available';
-  $('toastKet').textContent = 'A newer version is available on GitHub';
+  $('toastJudul').textContent = T('verAvail', { v: versi });
+  $('toastKet').textContent = T('newerAvail');
   $('toastProgressBar').hidden = true;
   $('toastProgressIsi').style.width = '0%';
   $('toastUnduh').hidden = false;
@@ -1720,7 +1750,7 @@ function tampilToastUpdate(versi) {
 
 if (window.app && window.app.onProgressUpdate) {
   window.app.onProgressUpdate((persen) => {
-    $('toastKet').textContent = `Downloading update... ${persen}%`;
+    $('toastKet').textContent = T('downloading', { p: persen });
     $('toastProgressIsi').style.width = persen + '%';
   });
 }
@@ -1732,8 +1762,8 @@ async function mulaiUnduhUpdate() {
   el.hidden = false;
 
   // Tampilan sedang download
-  $('toastJudul').textContent = 'Updating BV Media Player';
-  $('toastKet').textContent = 'Downloading update... 0%';
+  $('toastJudul').textContent = T('updating');
+  $('toastKet').textContent = T('downloading', { p: 0 });
   $('toastProgressBar').hidden = false;
   $('toastProgressIsi').style.width = '0%';
   $('toastUnduh').hidden = true;
@@ -1744,12 +1774,12 @@ async function mulaiUnduhUpdate() {
   // Kalau sedang mode Preview (Ctrl+Shift+U), buat simulasi download 0% -> 100%
   if (infoUpdate.simulasi) {
     for (let p = 0; p <= 100; p += 10) {
-      $('toastKet').textContent = `Downloading update... ${p}%`;
+      $('toastKet').textContent = T('downloading', { p });
       $('toastProgressIsi').style.width = p + '%';
       await new Promise((r) => setTimeout(r, 150));
     }
-    $('toastJudul').textContent = 'Update ready to install';
-    $('toastKet').textContent = 'Restart the app to apply the update';
+    $('toastJudul').textContent = T('ready');
+    $('toastKet').textContent = T('restartApply');
     $('toastProgressBar').hidden = true;
     $('toastRestart').hidden = false;
     $('toastLater').hidden = false;
@@ -1768,14 +1798,14 @@ async function mulaiUnduhUpdate() {
   });
 
   if (hasil.ok) {
-    $('toastJudul').textContent = 'Update ready to install';
-    $('toastKet').textContent = 'Restart the app to apply the update';
+    $('toastJudul').textContent = T('ready');
+    $('toastKet').textContent = T('restartApply');
     $('toastProgressBar').hidden = true;
     $('toastRestart').hidden = false;
     $('toastLater').hidden = false;
   } else {
-    $('toastJudul').textContent = 'Update failed';
-    $('toastKet').textContent = hasil.alasan || 'Could not download update.';
+    $('toastJudul').textContent = T('updFailed');
+    $('toastKet').textContent = hasil.alasan || T('couldNotDl');
     $('toastProgressBar').hidden = true;
     $('toastTutup').hidden = false;
   }
@@ -1904,12 +1934,18 @@ function toggleFullscreen(paksa) {
 }
 
 // ===== Capture Frame =====
+function kilatCapture() {
+  const el = $('kilatCapture');
+  el.classList.remove('nyala');
+  void el.offsetWidth;   // supaya efek bisa diulang
+  el.classList.add('nyala');
+}
 let idToastCapture = null;
 function tampilToastCapture(namaFile) {
   const el = $('toastCapture');
   clearTimeout(idToastCapture);
   el.classList.remove('keluar');
-  el.textContent = `Captured and stored as ${namaFile}`;
+  el.textContent = T('captured', { f: namaFile });
   el.hidden = false;
   idToastCapture = setTimeout(() => {
     el.classList.add('keluar');
@@ -1925,6 +1961,7 @@ $('btnCapture').onclick = async () => {
   c.width = audio.videoWidth;
   c.height = audio.videoHeight;
   c.getContext('2d').drawImage(audio, 0, 0, c.width, c.height);
+  kilatCapture();
 
   const fmt = pengaturan.captureFormat === 'jpg' ? 'jpg' : 'png';
   const mime = fmt === 'jpg' ? 'image/jpeg' : 'image/png';
@@ -2117,6 +2154,52 @@ document.documentElement.addEventListener('mouseleave', () => {
   if (document.readyState === 'complete') tutup();
   else window.addEventListener('load', tutup);
 })();
+
+// ===== Bahasa =====
+const komboBhs = $('setBahasaList');
+function opsiBahasa() { return [{ v: 'auto', l: T('themeSystem') }].concat(I18N.daftar.map((b) => ({ v: b.k, l: b.n }))); }
+function labelBahasa(v) { const o = opsiBahasa(); return (o.find((x) => x.v === v) || o[0]).l; }
+function tutupBhsKombo() { komboBhs.hidden = true; }
+function bukaBhsKombo() {
+  tutupKombo(); tutupFmtKombo();
+  komboBhs.innerHTML = '';
+  let dipilih = null;
+  opsiBahasa().forEach((o) => {
+    const item = document.createElement('div');
+    item.className = 'komboItem' + (o.v === pengaturan.bahasa ? ' dipilih' : '');
+    item.textContent = o.l;
+    item.onclick = () => pilihBahasa(o.v);
+    if (o.v === pengaturan.bahasa) dipilih = item;
+    komboBhs.appendChild(item);
+  });
+  komboBhs.style.maxHeight = '260px';
+  komboBhs.style.overflowY = 'auto';
+  komboBhs.style.top = '0px';
+  komboBhs.hidden = false;
+  if (dipilih) dipilih.scrollIntoView({ block: 'nearest' });
+}
+function pilihBahasa(v) {
+  pengaturan.bahasa = v;
+  simpanPengaturan();
+  I18N.set(v);
+  terapkanBahasaUI();
+  tutupBhsKombo();
+}
+$('setBahasa').onclick = () => { if (komboBhs.hidden) bukaBhsKombo(); else tutupBhsKombo(); };
+
+function terapkanBahasaUI() {
+  I18N.apply();
+  terapkanJudulRepeat();
+  if (indeksMain < 0) judul.textContent = T('noSong');
+  if (window.__versi) $('aboutVersi').textContent = T('version') + ' ' + window.__versi;
+  $('setTemaLabel').textContent = labelTema(pengaturan.tema);
+  $('setBahasaLabel').textContent = labelBahasa(pengaturan.bahasa);
+  if (!infoUpdate) $('btnCekUpdate').textContent = T('checkUpd');
+  if (window.app && window.app.setTeksThumbar) {
+    window.app.setTeksThumbar({ prev: T('prev'), play: T('tbPlay'), pause: T('tbPause'), stop: T('stop'), next: T('next') });
+  }
+}
+terapkanBahasaUI();
 </script>
 </body>
 </html>

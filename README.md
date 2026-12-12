@@ -25,6 +25,24 @@ Playing a song or a video should be simple, and when you play it in front of peo
 
 It is a great fit for **worship services, church events, seminars, classrooms, meetings, and any occasion** where you play background music, a song, or a short video for an audience.
 
+## Screenshots
+
+**Light theme, with the playlist**
+
+![BV Media Player in the light theme, with the playlist open](screenshots/screenshot-1.jpg)
+
+**Compact mode**: hide the playlist and the window shrinks into a slim player.
+
+![BV Media Player in compact mode](screenshots/screenshot-2.jpg)
+
+**Dark theme**
+
+![BV Media Player in the dark theme](screenshots/screenshot-3.jpg)
+
+**Video playback**, with a capture-frame button and a full screen button.
+
+![BV Media Player playing a video](screenshots/screenshot-4.jpg)
+
 ## Features
 
 - **Play audio and video**: MP3, WAV, FLAC, M4A, AAC, OGG, Opus, MP4, MKV, MOV, WebM and more. Playback depends on the codecs built into the app, so a few rare formats may not play.
@@ -42,10 +60,38 @@ It is a great fit for **worship services, church events, seminars, classrooms, m
 - **Taskbar preview controls**: hover the taskbar icon to get Previous, Play / Pause, Stop, and Next buttons right in the preview.
 - **Clean taskbar preview**: while a video plays, the taskbar preview shows only the video, without the window around it. It updates up to 60 times per second while you are looking at the preview (about once a second otherwise, to save CPU), and it stays live even when the window is minimized. While music plays, it shows only the album art, or a Fluent-style music note tile when the file has no artwork (it follows the Windows light or dark theme). With nothing loaded, it shows the whole window.
 - **Update check**: the app looks for a newer version on GitHub when it starts (at most once a day) and shows a small notice with a **Download** button. You can also check by hand in **Settings > Updates**, or turn the automatic check off.
+- **10 languages**: English, Indonesian, Spanish, Simplified Chinese, Brazilian Portuguese, Japanese, Korean, and three regional Indonesian languages: **Basa Jawa**, **Batak Toba**, and **Cakap Karo**. See [Languages](#languages).
 - **Light and Dark themes**: or follow your Windows setting automatically.
 - **Modern Windows 11 look**: WinUI 3 style controls, a Mica backdrop, and your Windows accent color.
 - **Opens media from Explorer**: the installer can register BV Media Player as an audio and video app, so a double-click or **Open with** just works.
 - **One window at a time**: opening another file while the player is running sends it to the existing window.
+
+## Languages
+
+BV Media Player speaks your language. Open **Settings > Appearance > Language** and pick one of these 10 languages. The change applies right away, with no restart. By default the app follows your Windows display language, and falls back to English when that language is not in the list.
+
+| Language | Name in the app |
+|---|---|
+| English | English |
+| Indonesian | Bahasa Indonesia |
+| Javanese | Basa Jawa |
+| Batak Toba | Batak Toba |
+| Karo | Cakap Karo |
+| Spanish (Latin America) | Español |
+| Chinese (Simplified) | 简体中文 |
+| Portuguese (Brazil) | Português (Brasil) |
+| Japanese | 日本語 |
+| Korean | 한국어 |
+
+The language also applies to the buttons in the taskbar preview.
+
+### Keeping Indonesia's regional languages alive
+
+Indonesia is home to hundreds of regional languages, and many of them are used less and less in everyday digital life. Most software is only available in a handful of major languages, so a person who grew up speaking Javanese, Toba Batak, or Karo at home usually has to switch to another language the moment they open an app.
+
+That is why BV Media Player includes **Basa Jawa**, **Batak Toba**, and **Cakap Karo** as full interface languages, right next to Indonesian and English. We want people to be able to play a worship song, a family video, or a wedding recording in the language they speak with their family and community, and we hope this small step helps keep these languages visible and in daily use for the next generation.
+
+> **Help us get it right.** The Javanese, Batak Toba, and Karo translations are a first effort, and regional languages have many local variations. If you are a native speaker and see a word that could be better, please [open an issue](../../issues) or send a pull request. Every correction is welcome.
 
 ## Download and install
 
@@ -98,7 +144,7 @@ The installer registers these file types: `mp3`, `wav`, `flac`, `m4a`, `aac`, `o
 | **Shuffle** | Plays the playlist in random order. |
 | **Show / hide playlist** | Shows or hides the playlist. Hiding it switches to compact mode. |
 | **Full screen** | Shows the video in full screen. |
-| **Settings** | Theme, startup volume, and fade lengths. |
+| **Settings** | Theme, language, startup volume, and fade lengths. |
 
 ### Keyboard shortcuts
 
@@ -112,6 +158,7 @@ The installer registers these file types: `mp3`, `wav`, `flac`, `m4a`, `aac`, `o
 | `Esc` | Leave full screen, or close an open dialog |
 | `Ctrl` + `Shift` + `U` | Preview the update notice (a simulation, nothing is downloaded) |
 | Media keys | Play / Pause, Stop, Previous, Next |
+| `C` | Capture the current video frame |
 
 ### Drag and drop
 
@@ -125,12 +172,14 @@ Open **Settings** with the gear button.
 | Setting | What it does |
 |---|---|
 | **Theme** | Light, Dark, or Use System Settings. |
+| **Language** | The language of the app. Choose Use System Settings or one of the 10 languages. |
 | **Volume on startup** | Resets the volume to 100% every time the app opens. |
 | **Play Fade In** | Length of the fade in, from 0 to 30 seconds. |
 | **Stop Fade Out** | Length of the fade out, from 0 to 30 seconds. |
 | **Fade when pausing, stopping, and resuming** | Fades the volume out when you pause or stop, and in when you play from a paused state. |
 | **Dissolve audio when changing songs** | Fades the current song out while the next song fades in. |
 | **Play videos in full screen** | Switches to full screen automatically when a video starts. |
+| **Capture frame format** | Image format (PNG or JPG) used when you capture a video frame. |
 | **Check for updates automatically** | Looks for a new version on GitHub when the app starts, at most once a day. |
 | **Software update** | Checks for a new version right now. When one is found, the button becomes **Download** and opens the release page. |
 | **About** | Version, publisher, and developer information. |
@@ -221,6 +270,7 @@ Versions are compared number by number, so `1.1.261210` is newer than `1.1.26100
 | File | Purpose |
 |---|---|
 | `main.js` | Electron main process: window, theme, compact mode, file association, single window |
+| `i18n.js` | All translations (10 languages) and the small helper that applies them. To fix or add a language, edit this file |
 | `preload.js` | Safe bridge between the main process and the interface |
 | `index.html` | The whole interface: player, playlist, settings |
 | `metadata.js` | Reads song tags (title, artist, album, cover art) for Windows media controls |
@@ -242,6 +292,8 @@ Versions are compared number by number, so `1.1.261210` is newer than `1.1.26100
 
 Bug reports, ideas, and pull requests are very welcome. Please open an [issue](../../issues) to start a conversation.
 
+**Translations** are especially welcome. All texts live in `i18n.js`: each language is one block with the same keys as the `en` block. To correct a word, edit it in that block. To add a language, copy the `en` block, translate it, and add the language to the `DAFTAR` list at the bottom of the file.
+
 ## License
 
 BV Media Player is free and open source software, released under the **MIT License**. See the [LICENSE](LICENSE) file for details.
@@ -251,6 +303,6 @@ Third-party components remain under their own licenses.
 ## Credits
 
 Developed by **JORD Andreas**.
-Published by **BellaVoz Entertainment** ([bellavoz.id](https://www.bellavoz.id/)).
+Published by **BellaVoz Software** ([bellavoz.id](https://www.bellavoz.id/)).
 
-Copyright (c) 2026 BellaVoz Entertainment.
+Copyright (c) 2026 BellaVoz Software.
