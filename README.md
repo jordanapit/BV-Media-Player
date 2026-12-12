@@ -186,6 +186,26 @@ Open **Settings** with the gear button.
 
 Your settings and volume are saved automatically in your user profile.
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Windows releases of BV Media Player will be signed this way once the project's application to the SignPath Foundation is approved. Until then, releases are unsigned (see the SmartScreen note above).
+
+| Role | Person | Responsibility |
+|---|---|---|
+| **Author** | JORD Andreas ([@jordanapit](https://github.com/jordanapit)) | Writes and maintains the source code. |
+| **Reviewer** | JORD Andreas ([@jordanapit](https://github.com/jordanapit)) | Reviews changes before they enter a release build. Contributions from others are reviewed before they are merged. |
+| **Approver** | JORD Andreas ([@jordanapit](https://github.com/jordanapit)) | Approves every signing request by hand. |
+
+- Only binaries built from the source code and build scripts in this repository are signed.
+- Every signing request is approved manually. Nothing is signed automatically.
+- Everyone with access to this repository or to the signing service uses multi-factor authentication.
+
+## Privacy
+
+BV Media Player does not collect personal data and has no telemetry. The only network connection is the optional update check on GitHub. See the full [Privacy Policy](PRIVACY.md).
+
 ## System requirements
 
 | | Minimum | Recommended |
@@ -275,6 +295,7 @@ Versions are compared number by number, so `1.1.261210` is newer than `1.1.26100
 | `index.html` | The whole interface: player, playlist, settings |
 | `metadata.js` | Reads song tags (title, artist, album, cover art) for Windows media controls |
 | `thumbnail.js` | Draws the taskbar preview (video frame or album art) through the Windows DWM API, using the `koffi` package. Video frames are captured faster while the preview is open (`FPS_PREVIEW`, default 60) |
+| `PRIVACY.md` | Privacy policy |
 | `package.json` | Project settings and installer build settings |
 | `app-icon.png` | Application icon |
 | `build/installer.nsh` | Extra NSIS installer script: file association page and registry entries |

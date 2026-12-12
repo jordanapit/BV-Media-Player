@@ -291,10 +291,26 @@ ipcMain.handle('unduh-update', async (_e, { downloadUrl, namaFile }) => {
 });
 
 // Jalankan installer secara silent (/S)
+// Penting: spawn() langsung gagal dengan EACCES bila installer meminta hak admin (UAC),
+// karena CreateProcess tidak bisa melakukan elevasi. Karena itu dijalankan lewat "start" (ShellExecute),
+// yang bisa menampilkan UAC bila perlu. Bila tetap gagal, buka installer secara biasa (dengan jendela).
 function jalankanInstaller() {
   if (!pathInstallerUpdate || !fs.existsSync(pathInstallerUpdate)) return;
-  spawn(pathInstallerUpdate, ['/S'], { detached: true, stdio: 'ignore' }).unref();
+  const exe = pathInstallerUpdate;
   pathInstallerUpdate = null;
+  const cadangan = (err) => {
+    console.error('[update] gagal menjalankan installer:', err);
+    shell.openPath(exe).catch(() => {});
+  };
+  try {
+    const p = spawn('cmd.exe', ['/d', '/s', '/c', `"start "" "${exe}" /S --updated --force-run"`], {
+      detached: true, stdio: 'ignore', windowsHide: true, windowsVerbatimArguments: true
+    });
+    p.on('error', cadangan);   // tanpa handler ini error spawn menjadi "Uncaught Exception"
+    p.unref();
+  } catch (err) {
+    cadangan(err);
+  }
 }
 
 ipcMain.on('restart-untuk-update', () => {
