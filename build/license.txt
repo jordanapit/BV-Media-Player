@@ -1,5 +1,5 @@
 BV Media Player
-Published by BellaVoz Software (bellavoz.id)
+Published by BellaVoz Software
 Developed by JORD Andreas
 
 ----------------------------------------

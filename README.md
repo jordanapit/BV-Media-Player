@@ -23,7 +23,7 @@ Playing a song or a video should be simple, and when you play it in front of peo
 
 **BV Media Player** is a small, fast player that opens your audio and video files and adds the thing live events need: **Play Fade In** and **Stop Fade Out**. One click brings the volume up gently, and one click takes it down gently. No audio editor, no extra mixer, no complicated settings.
 
-It is a great fit for **worship services, church events, seminars, classrooms, meetings, and any occasion** where you play background music, a song, or a short video for an audience.
+It is a great fit for **live streams, events, seminars, classrooms, meetings, shops, cafes, and any occasion** where you play background music, a song, or a short video for an audience. It is made for everyone, whatever your background or beliefs.
 
 ## Screenshots
 
@@ -89,7 +89,7 @@ The language also applies to the buttons in the taskbar preview.
 
 Indonesia is home to hundreds of regional languages, and many of them are used less and less in everyday digital life. Most software is only available in a handful of major languages, so a person who grew up speaking Javanese, Toba Batak, or Karo at home usually has to switch to another language the moment they open an app.
 
-That is why BV Media Player includes **Basa Jawa**, **Batak Toba**, and **Cakap Karo** as full interface languages, right next to Indonesian and English. We want people to be able to play a worship song, a family video, or a wedding recording in the language they speak with their family and community, and we hope this small step helps keep these languages visible and in daily use for the next generation.
+That is why BV Media Player includes **Basa Jawa**, **Batak Toba**, and **Cakap Karo** as full interface languages, right next to Indonesian and English. We want people to be able to play a favorite song, a family video, or a recording of a special event in the language they speak with their family and community, and we hope this small step helps keep these languages visible and in daily use for the next generation.
 
 > **Help us get it right.** The Javanese, Batak Toba, and Karo translations are a first effort, and regional languages have many local variations. If you are a native speaker and see a word that could be better, please [open an issue](../../issues) or send a pull request. Every correction is welcome.
 
@@ -99,7 +99,7 @@ Go to the [**Releases**](../../releases/latest) page and download the installer:
 
 | File | Description |
 |---|---|
-| `BV Media Player Setup x.x.x.exe` | **Installer.** Installs for the current user, with optional file association, and creates Desktop and Start Menu shortcuts. |
+| `BV Media Player Setup x.x.x.exe` | **Installer.** Installs for all users on the computer, with optional file association, and creates Desktop and Start Menu shortcuts. |
 
 The installer walks you through these steps:
 
@@ -109,7 +109,7 @@ The installer walks you through these steps:
 4. **Install**
 5. **Finish**: tick **Open BV Media Player** to start the app right away
 
-The app is installed for your own Windows account, so it does not need administrator rights.
+The app is installed for all users of the computer (in `Program Files`), so Windows asks for administrator permission once, during setup. The same applies when the app installs an update.
 
 > **Windows SmartScreen warning?** This app is not code-signed yet, so Windows may show "Windows protected your PC". Click **More info**, then **Run anyway**. The full source code is in this repository for you to inspect or build yourself.
 
@@ -211,7 +211,7 @@ BV Media Player does not collect personal data and has no telemetry. The only ne
 | | Minimum | Recommended |
 |---|---|---|
 | **Operating system** | Windows 10, 64-bit | Windows 11 |
-| **Permissions** | Standard user account | |
+| **Permissions** | Administrator permission to install and update | |
 
 > The Mica backdrop looks best on Windows 11. On Windows 10 the app works, but some visual effects are not available.
 
@@ -324,6 +324,6 @@ Third-party components remain under their own licenses.
 ## Credits
 
 Developed by **JORD Andreas**.
-Published by **BellaVoz Software** ([bellavoz.id](https://www.bellavoz.id/)).
+Published by **BellaVoz Software**.
 
 Copyright (c) 2026 BellaVoz Software.

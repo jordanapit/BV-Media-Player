@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**BV Media Player** is published by BellaVoz Software (bellavoz.id) and developed by JORD Andreas.
+**BV Media Player** is published by BellaVoz Software and developed by JORD Andreas.
 
 *Last updated: December 12, 2026*
 

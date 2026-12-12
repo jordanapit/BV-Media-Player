@@ -46,9 +46,9 @@
 ; Teks checkbox di halaman terakhir
 !define MUI_FINISHPAGE_RUN_TEXT "Open BV Media Player"
 
-; Selalu pasang untuk pengguna saat ini (tanpa halaman pilihan install mode)
+; Selalu pasang untuk semua pengguna / per-machine (tanpa halaman pilihan install mode)
 !macro customInstallMode
-  StrCpy $isForceCurrentInstall "1"
+  StrCpy $isForceMachineInstall "1"
 !macroend
 
 ; Setelah halaman pilih folder: halaman file association
